@@ -1,0 +1,343 @@
+#tests {
+  max-width: 760px;
+  padding-top: 40px;
+}
+
+#tests h1, .cycle-heading h1 {
+  font-size: clamp(36px, 6vw, 58px);
+  margin: 0 0 12px;
+}
+
+#tests .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#tests .placeholder p {
+  margin: 0;
+}
+
+.material-type {
+  display: block;
+  width: fit-content;
+  margin-bottom: 10px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.simulation-card {
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+#simulation {
+  padding-top: 34px;
+  min-width: 0;
+}
+
+.cycle-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 22px;
+}
+
+.cycle-heading p, .cycle-board p, .cycle-yield p {
+  margin: 4px 0 0;
+}
+
+.cycle-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+}
+
+.cycle-board, .cycle-reaction, .cycle-yield {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.cycle-board {
+  background:
+    radial-gradient(ellipse at 50% 47%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%),
+    var(--surface);
+}
+
+.cycle-board h2, .cycle-yield h2 {
+  font-size: 20px;
+}
+
+.cycle-board p, .cycle-yield p {
+  font-size: 14px;
+}
+
+.cycle-wheel {
+  --angle: calc(var(--current-step, 0) * 45deg);
+  position: relative;
+  width: min(100%, 338px);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  margin: 8px auto;
+}
+
+.cycle-ring, .cycle-orbit {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.cycle-ring {
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.cycle-ring::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: inherit;
+}
+
+.cycle-orbit {
+  transform: rotate(var(--angle));
+  transition: transform 650ms cubic-bezier(.2, .7, .3, 1);
+}
+
+.cycle-orbit span {
+  position: absolute;
+  top: -27px;
+  left: 50%;
+  width: 54px;
+  height: 54px;
+  transform: translateX(-50%);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.cycle-node {
+  --node-angle: calc(var(--step) * 45deg);
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 22px);
+  top: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  transform: rotate(var(--node-angle)) translateY(-38cqw) rotate(calc(-1 * var(--node-angle)));
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 750;
+}
+
+.cycle-node:hover {
+  border-color: var(--accent);
+}
+
+.cycle-node[aria-pressed=true] {
+  border-color: #256b60;
+  background: #256b60;
+  color: #fff;
+}
+
+.cycle-core {
+  position: absolute;
+  inset: 26% 17%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.cycle-molecule, .reaction-content {
+  animation: reaction-enter 360ms ease-out both;
+}
+
+.cycle-molecule strong {
+  display: block;
+  margin: 8px 0 2px;
+  font-size: clamp(17px, 5cqw, 22px);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.cycle-molecule > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cycle-carbons {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+
+.cycle-carbons span {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.cycle-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.cycle-controls .secondary-button {
+  min-width: 44px;
+  padding-inline: 8px;
+}
+
+.cycle-controls .primary-button {
+  min-width: 152px;
+}
+
+.cycle-controls :disabled {
+  opacity: .43;
+  cursor: default;
+}
+
+.cycle-board.is-playing .cycle-orbit span {
+  animation: orbit-pulse 1.6s ease-out infinite;
+}
+
+.cycle-reaction {
+  display: flex;
+  align-items: center;
+  min-height: 380px;
+}
+
+.reaction-content {
+  width: 100%;
+}
+
+.reaction-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reaction-number {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cycle-reaction h2 {
+  margin-top: 10px;
+  font-size: clamp(26px, 4vw, 38px);
+  overflow-wrap: anywhere;
+}
+
+.reaction-enzyme {
+  margin: 2px 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.reaction-equation {
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--bg);
+}
+
+.reaction-equation div span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reaction-equation strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.reaction-arrow {
+  display: block;
+  color: var(--accent);
+}
+
+.reaction-note {
+  margin-bottom: 0;
+}
+
+.cycle-yield {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 14px;
+}
+
+.cycle-yield dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: 1 1 350px;
+  max-width: 560px;
+  gap: 7px;
+  margin: 0;
+}
+
+.cycle-yield dl div {
+  padding: 6px 5px;
+  border-radius: 10px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.cycle-yield dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cycle-yield dd {
+  margin: 0;
+  color: var(--accent);
+  font-size: 23px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.cycle-source {
+  font-size: 13px;
+}
+
+@keyframes reaction-enter {
+  from { opacity: .38; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes orbit-pulse {
+  0% { opacity: .85; transform: translateX(-50%) scale(1); }
+  100% { opacity: .12; transform: translateX(-50%) scale(1.28); }
+}
+
+@media (max-width: 750px) {
+  .cycle-lab { grid-template-columns: minmax(0, 1fr); }
+  .cycle-reaction { min-height: 0; align-items: flex-start; }
+}
+
+@media (max-width: 560px) {
+  #tests, #simulation { padding-top: 24px; }
+  #tests .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycle-molecule, .reaction-content, .cycle-board.is-playing .cycle-orbit span { animation: none; }
+}

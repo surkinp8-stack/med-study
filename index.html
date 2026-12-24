@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7fa">
   <title>MedLab — учебная лаборатория</title>
-  <link rel="stylesheet" href="style.css?v=0.2">
+  <link rel="stylesheet" href="style.css?v=0.3">
   <script defer src="subjects.js?v=0.2"></script>
   <script defer src="quizzes.js?v=0.2"></script>
-  <script defer src="app.js?v=0.2"></script>
+  <link rel="stylesheet" href="krebs.css?v=0.3">
+  <script defer src="krebs.js?v=0.3"></script>
+  <script defer src="app.js?v=0.3"></script>
 </head>
 <body>
   <header>
@@ -21,7 +23,7 @@
     <section class="intro">
       <span class="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО</span>
       <h1>Медицина.<br><em>Понятнее.</em></h1>
-      <p>Выбери дисциплину, пройди тест по теме и разбери ответы.</p>
+      <p>Выбери дисциплину, изучи тему в симуляции или проверь знания в тесте.</p>
     </section>
     <section id="catalog">
       <div class="section-head">
@@ -39,8 +41,10 @@
       <div id="subject"></div>
       <div id="topics"></div>
     </section>
+    <section id="tests" hidden></section>
+    <section id="simulation" hidden></section>
     <section id="practice" hidden></section>
   </main>
-  <footer class="wrap">MedLab · Учебная лаборатория <span>Версия 0.2</span></footer>
+  <footer class="wrap">MedLab · Учебная лаборатория <span>Версия 0.3</span></footer>
 </body>
 </html>

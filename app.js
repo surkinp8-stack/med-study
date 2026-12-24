@@ -2,10 +2,13 @@ const $ = id => document.getElementById(id);
 const catalog = $('catalog');
 const detail = $('detail');
 const practice = $('practice');
+const tests = $('tests');
+const simulation = $('simulation');
 const intro = document.querySelector('.intro');
 const title = 'MedLab — учебная лаборатория';
 const plural = new Intl.PluralRules('ru');
 let attempt;
+let stopSimulation;
 
 function countLabel(count, forms) {
   return `${count} ${forms[plural.select(count)]}`;
@@ -22,7 +25,10 @@ function renderCatalog() {
   );
   $('grid').innerHTML = found.map(subject => {
     const count = quizzes[subject.id]?.length ?? 0;
-    const label = countLabel(count, {one: 'тема', few: 'темы', many: 'тем'});
+    const parts = [];
+    if (simulations[subject.id]) parts.push('1 симуляция');
+    if (count) parts.push(countLabel(count, {one: 'тест', few: 'теста', many: 'тестов'}));
+    const label = parts.join(' · ') || 'Материалы готовятся';
     return `
       <a class="subject-card" href="#${subject.id}">
         ${symbol(subject)}
@@ -35,53 +41,98 @@ function renderCatalog() {
 }
 
 function renderSubject(subject) {
+  const module = simulations[subject.id];
+  const count = quizzes[subject.id]?.length ?? 0;
   $('subject').innerHTML = `${symbol(subject)}<h1 tabindex="-1">${subject.name}</h1><p>${subject.description}</p>`;
-  const topics = quizzes[subject.id];
-  $('topics').innerHTML = topics?.length ? `
+  $('topics').innerHTML = `
     <div class="topics">
-      <h2>Темы для подготовки</h2>
-      <div class="grid">${topics.map(topic => `
-        <a class="subject-card topic-card" href="#${subject.id}/${topic.id}">
-          <h3>${topic.title}</h3>
-          <p>${topic.description}</p>
+      <h2>Учебные материалы</h2>
+      <div class="grid">
+        ${module ? `
+          <a class="subject-card topic-card simulation-card" href="#${subject.id}/${module.id}">
+            <span class="material-type">Симуляция</span>
+            <h3>${module.title}</h3>
+            <p>${module.description}</p>
+            <div class="card-bottom"><span>${module.caption}</span><span class="arrow" aria-hidden="true">↗</span></div>
+          </a>` : ''}
+        <a class="subject-card topic-card" href="#${subject.id}/tests">
+          <h3>Тесты</h3>
+          <p>Проверь знания по темам и разбери ответы.</p>
           <div class="card-bottom">
-            <span>${countLabel(topic.questions.length, {one: 'задание', few: 'задания', many: 'заданий'})}</span>
+            <span>${countLabel(count, {one: 'тест', few: 'теста', many: 'тестов'})}</span>
             <span class="arrow" aria-hidden="true">↗</span>
           </div>
-        </a>`).join('')}</div>
-    </div>` : `
-    <div class="placeholder">
-      <h2>Темы для подготовки</h2>
-      <p>Для этой дисциплины пока нет заданий.</p>
+        </a>
+      </div>
     </div>`;
 }
 
+function renderTests(subject) {
+  const topics = quizzes[subject.id];
+  tests.innerHTML = `
+    <a class="back" href="#${subject.id}">← ${subject.name}</a>
+    <h1 tabindex="-1">Тесты</h1>
+    ${topics?.length ? `
+      <div class="topics">
+        <div class="grid">${topics.map(topic => `
+          <a class="subject-card topic-card" href="#${subject.id}/tests/${topic.id}">
+            <h3>${topic.title}</h3>
+            <p>${topic.description}</p>
+            <div class="card-bottom">
+              <span>${countLabel(topic.questions.length, {one: 'задание', few: 'задания', many: 'заданий'})}</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </div>
+          </a>`).join('')}</div>
+      </div>` : `
+      <div class="placeholder"><p>Для этой дисциплины пока нет тестов.</p></div>`}
+  `;
+}
+
 function route(event) {
-  const [subjectId, topicId, ...rest] = location.hash.slice(1).split('/');
+  const [subjectId, sectionId, testId, ...rest] = location.hash.slice(1).split('/');
   const subject = subjects.find(item => item.id === subjectId);
+  const module = simulations[subject?.id];
+  const showSimulation = Boolean(module && sectionId === module.id && !testId);
+  const showTests = Boolean(subject && sectionId === 'tests' && !testId);
+  const topicId = sectionId === 'tests' ? testId : !testId ? sectionId : undefined;
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
   const showCatalog = !subject;
   attempt = undefined;
-  intro.hidden = catalog.hidden = !showCatalog;
-  detail.hidden = showCatalog || Boolean(topic);
-  practice.hidden = !topic;
-  document.title = topic ? `${topic.title} — MedLab` : subject ? `${subject.name} — MedLab` : title;
+  stopSimulation?.();
+  stopSimulation = undefined;
 
-  if (topic) {
+  intro.hidden = catalog.hidden = !showCatalog;
+  detail.hidden = showCatalog || Boolean(topic) || showTests || showSimulation;
+  practice.hidden = !topic;
+  tests.hidden = !showTests;
+  simulation.hidden = !showSimulation;
+
+  if (showSimulation) {
+    document.title = `${module.title} — MedLab`;
+    stopSimulation = module.mount(simulation, subject);
+    simulation.querySelector('h1').focus({preventScroll: true});
+  } else if (topic) {
+    document.title = `${topic.title} — MedLab`;
     attempt = {subject, topic, answers: [], index: 0};
     renderQuestion();
+  } else if (showTests) {
+    document.title = `Тесты · ${subject.name} — MedLab`;
+    renderTests(subject);
+    tests.querySelector('h1').focus({preventScroll: true});
   } else if (subject) {
+    document.title = `${subject.name} — MedLab`;
     renderSubject(subject);
     if (event) $('subject').querySelector('h1').focus({preventScroll: true});
-  } else if (event) {
-    catalog.querySelector('h2').focus({preventScroll: true});
+  } else {
+    document.title = title;
+    if (event) catalog.querySelector('h2').focus({preventScroll: true});
   }
   window.scrollTo(0, 0);
 }
 
 function practiceHeader(subject, topic) {
   return `
-    <a class="back" href="#${subject.id}">← ${subject.name}</a>
+    <a class="back" href="#${subject.id}/tests">← Тесты · ${subject.name}</a>
     <h1>${topic.title}</h1>`;
 }
 
@@ -142,7 +193,7 @@ function renderResult() {
       <p>Правильные ответы · ${Math.round(score / total * 100)}%</p>
       <div class="practice-actions">
         <button id="restart" class="primary-button" type="button">Пройти ещё раз</button>
-        <a class="secondary-button" href="#${subject.id}">К другим темам</a>
+        <a class="secondary-button" href="#${subject.id}/tests">К другим тестам</a>
       </div>
     </div>
     <div class="review">
