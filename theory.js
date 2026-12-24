@@ -6,7 +6,8 @@ const theoryLessons = {
     centralNervousSystemLesson,
     reflexCoordinationLesson,
     nervousSystemIntegrationLesson,
-    autonomicLesson
+    autonomicLesson,
+    metabolismLesson
   ]
 };
 

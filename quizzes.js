@@ -73,6 +73,7 @@ const quizzes = {
     reflexCoordinationQuiz,
     nervousSystemIntegrationQuiz,
     autonomicQuiz,
+    metabolismQuiz,
     {
       id: 'cardiac-cycle',
       title: 'Сердечный цикл',
