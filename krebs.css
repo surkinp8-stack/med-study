@@ -52,6 +52,10 @@
   background: var(--surface);
 }
 
+.motion-shell { scroll-margin-top: 12px; }
+
+#simulation h1:focus-visible { outline: none; }
+
 .motion-overview-tools, .motion-reaction-tools {
   display: flex;
   justify-content: space-between;
@@ -92,7 +96,7 @@
 .motion-stage {
   position: relative;
   margin-top: 10px;
-  height: clamp(425px, 50vw, 568px);
+  height: clamp(375px, calc(100svh - 148px), 540px);
   overflow: hidden;
   border-radius: 15px;
   color: #edf6f6;
@@ -348,7 +352,7 @@
 @media (max-width: 600px) {
   #tests, #simulation { padding-top: 24px; }
   #tests .grid { grid-template-columns: minmax(0, 1fr); }
-  .motion-stage { height: 425px; }
+  .motion-stage { height: clamp(370px, calc(100svh - 152px), 425px); }
   .motion-key { font-size: 10px; }
   .motion-reaction-tools .cycle-actions > * {
     font-size: 12px;

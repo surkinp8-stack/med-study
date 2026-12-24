@@ -88,6 +88,8 @@ const krebsCofactors = [
 function mountKrebs(container, subject) {
   const count = krebsReactions.length;
   const last = count - 1;
+  const formulaIds = ['acetyl', ...krebsReactions.map(({product}) => product),
+    'citryl', 'aconitate', 'oxalosuccinate', 'water', 'co2', 'nad', 'nadh'];
   const view = {index: 0, frame: 0, zoom: 0, mix: 1, previous: null};
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
   let sequence = null;
@@ -166,8 +168,8 @@ function mountKrebs(container, subject) {
     <details class="cycle-reference">
       <summary>Структурные формулы, метки и кофакторы</summary>
       <p>После симметричного сукцината возможны две ориентации меток. В анимации показана одна из них. Гидрогены в группах CH₂, CH₃ и OH записаны сокращённо.</p>
-      <div class="motion-formulas">${krebsReactions.map(({product}) => `
-        <div><strong>${krebsStructures[product].name}</strong>${krebsStructure(product)}</div>`).join('')}</div>
+      <div class="motion-formulas">${formulaIds.map(id => `
+        <div><strong>${krebsStructures[id].name}</strong>${krebsStructure(id)}</div>`).join('')}</div>
       <ul>${krebsCofactors.map(([name, id]) => `<li><a href="https://www.kegg.jp/entry/${id}">${name} ↗</a></li>`).join('')}</ul>
     </details>
     <p class="cycle-source">
@@ -295,6 +297,9 @@ function mountKrebs(container, subject) {
 
   function openReaction(index, mode = null) {
     stopMotion();
+    if (view.zoom === 0) {
+      find('.motion-shell').scrollIntoView({block: 'start', behavior: motionPreference.matches ? 'auto' : 'smooth'});
+    }
     view.index = index;
     view.frame = 0;
     view.previous = null;
