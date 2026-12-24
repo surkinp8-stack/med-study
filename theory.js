@@ -7,7 +7,8 @@ const theoryLessons = {
     reflexCoordinationLesson,
     nervousSystemIntegrationLesson,
     autonomicLesson,
-    metabolismLesson
+    metabolismLesson,
+    heartLesson
   ]
 };
 
@@ -54,6 +55,31 @@ const muscleGraphAxes = {
 };
 
 const theoryGraphs = {
+  ventricularVolume: {
+    xMax: 0.8,
+    yRange: [30, 140],
+    xLabel: 'Время, с',
+    yLabel: 'Объём левого желудочка, мл',
+    guides: [{value: 120, label: '120'}, {value: 50, label: '50'}],
+    curve: [
+      [0, 120], [0.08, 120], [0.12, 104], [0.16, 81], [0.20, 66],
+      [0.26, 55], [0.33, 50], [0.45, 50], [0.49, 77], [0.53, 94],
+      [0.57, 100], [0.70, 105], [0.75, 115], [0.8, 120]
+    ],
+    markers: [[0.08, 120, '1'], [0.33, 50, '2'], [0.45, 50, '3'], [0.70, 105, '4']]
+  },
+  ventricularPotential: {
+    xMax: 340,
+    yRange: [-100, 50],
+    xLabel: 'Время, мс',
+    yLabel: 'Потенциал мембраны, мВ',
+    guides: [{value: 30, label: '+30'}, {value: 0, label: '0'}, {value: -90, label: '−90'}],
+    curve: [
+      [0, -90], [20, -90], [23, 30], [35, 10], [60, 6], [130, 1],
+      [180, -6], [205, -18], [230, -46], [250, -77], [270, -90], [340, -90]
+    ],
+    markers: [[22, -35, '0'], [35, 10, '1'], [110, 3, '2 · плато'], [230, -46, '3'], [285, -90, '4']]
+  },
   shuntingInhibition: {
     xMax: 8,
     yRange: [-1, 3.2],
