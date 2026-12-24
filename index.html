@@ -1,1 +1,46 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f7fa"><title>MedLab — учебная лаборатория</title><link rel="stylesheet" href="style.css"><script defer src="subjects.js"></script><script defer src="app.js"></script></head><body><header><div class="wrap top"><a class="brand" href="#"><span class="logo">M</span> MedLab</a><button id="theme" aria-label="Переключить тему">◐</button></div></header><main class="wrap"><section class="intro"><span class="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО</span><h1>Медицина.<br><em>Понятнее.</em></h1><p>Все учебные дисциплины в одном месте. Выбери предмет, чтобы начать подготовку.</p></section><section id="catalog"><div class="section-head"><h2>Дисциплины <small>07</small></h2><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Найти предмет" aria-label="Найти предмет"></label></div><div id="grid" class="grid"></div><p id="empty" hidden>Предметы не найдены.</p></section><section id="detail" hidden><a href="#" class="back">← Все дисциплины</a><div id="subject"></div><div class="placeholder"><h2>Учебные материалы</h2><p>Этот раздел пока пуст. Здесь будут появляться учебные модули.</p></div></section></main><footer class="wrap">MedLab · Учебная лаборатория <span>Версия 0.1</span></footer></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fa">
+  <title>MedLab — учебная лаборатория</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="subjects.js"></script>
+  <script defer src="quizzes.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="#"><span class="logo">M</span> MedLab</a>
+      <button id="theme" type="button" aria-label="Тёмная тема">◐</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <span class="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО</span>
+      <h1>Медицина.<br><em>Понятнее.</em></h1>
+      <p>Выбери дисциплину, пройди тест по теме и разбери ответы.</p>
+    </section>
+    <section id="catalog">
+      <div class="section-head">
+        <h2 tabindex="-1">Дисциплины <small>07</small></h2>
+        <label class="search">
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="Найти предмет" aria-label="Найти предмет">
+        </label>
+      </div>
+      <div id="grid" class="grid"></div>
+      <p id="empty" role="status" hidden>Предметы не найдены.</p>
+    </section>
+    <section id="detail" hidden>
+      <a href="#" class="back">← Все дисциплины</a>
+      <div id="subject"></div>
+      <div id="topics"></div>
+    </section>
+    <section id="practice" hidden></section>
+  </main>
+  <footer class="wrap">MedLab · Учебная лаборатория <span>Версия 0.2</span></footer>
+</body>
+</html>
