@@ -9,7 +9,8 @@ const theoryLessons = {
     autonomicLesson,
     metabolismLesson,
     heartLesson,
-    ecgLesson
+    ecgLesson,
+    cardiacRegulationLesson
   ]
 };
 

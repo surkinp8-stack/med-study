@@ -76,6 +76,7 @@ const quizzes = {
     metabolismQuiz,
     heartQuiz,
     ecgQuiz,
+    cardiacRegulationQuiz,
     {
       id: 'cardiac-cycle',
       title: 'Сердечный цикл',
