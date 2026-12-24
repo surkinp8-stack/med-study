@@ -3,6 +3,7 @@ const catalog = $('catalog');
 const detail = $('detail');
 const practice = $('practice');
 const tests = $('tests');
+const theory = $('theory');
 const simulation = $('simulation');
 const intro = document.querySelector('.intro');
 const title = 'MedLab — учебная лаборатория';
@@ -26,6 +27,7 @@ function renderCatalog() {
   $('grid').innerHTML = found.map(subject => {
     const count = quizzes[subject.id]?.length ?? 0;
     const parts = [];
+    if (theoryLessons[subject.id]) parts.push('Теория');
     if (simulations[subject.id]) parts.push('1 симуляция');
     if (count) parts.push(countLabel(count, {one: 'тест', few: 'теста', many: 'тестов'}));
     const label = parts.join(' · ') || 'Материалы готовятся';
@@ -42,12 +44,20 @@ function renderCatalog() {
 
 function renderSubject(subject) {
   const module = simulations[subject.id];
+  const lessons = theoryLessons[subject.id] ?? [];
   const count = quizzes[subject.id]?.length ?? 0;
   $('subject').innerHTML = `${symbol(subject)}<h1 tabindex="-1">${subject.name}</h1><p>${subject.description}</p>`;
   $('topics').innerHTML = `
     <div class="topics">
       <h2>Учебные материалы</h2>
       <div class="grid">
+        ${lessons.map(lesson => `
+          <a class="subject-card topic-card" href="#${subject.id}/theory/${lesson.id}">
+            <span class="material-type">Теория</span>
+            <h3>${lesson.title}</h3>
+            <p>${lesson.description}</p>
+            <div class="card-bottom"><span>Открыть урок</span><span class="arrow" aria-hidden="true">↗</span></div>
+          </a>`).join('')}
         ${module ? `
           <a class="subject-card topic-card simulation-card" href="#${subject.id}/${module.id}">
             <span class="material-type">Симуляция</span>
@@ -94,6 +104,10 @@ function route(event) {
   const module = simulations[subject?.id];
   const showSimulation = Boolean(module && sectionId === module.id && !testId);
   const showTests = Boolean(subject && sectionId === 'tests' && !testId);
+  const lesson = sectionId === 'theory' && !rest.length
+    ? theoryLessons[subject?.id]?.find(item => item.id === testId)
+    : undefined;
+  const showTheory = Boolean(lesson);
   const topicId = sectionId === 'tests' ? testId : !testId ? sectionId : undefined;
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
   const showCatalog = !subject;
@@ -102,12 +116,17 @@ function route(event) {
   stopSimulation = undefined;
 
   intro.hidden = catalog.hidden = !showCatalog;
-  detail.hidden = showCatalog || Boolean(topic) || showTests || showSimulation;
+  detail.hidden = showCatalog || Boolean(topic) || showTests || showSimulation || showTheory;
   practice.hidden = !topic;
   tests.hidden = !showTests;
   simulation.hidden = !showSimulation;
+  theory.hidden = !showTheory;
 
-  if (showSimulation) {
+  if (showTheory) {
+    document.title = `${lesson.title} — MedLab`;
+    renderTheory(subject, lesson);
+    theory.querySelector('h1').focus({preventScroll: true});
+  } else if (showSimulation) {
     document.title = `${module.title} — MedLab`;
     stopSimulation = module.mount(simulation, subject);
     simulation.querySelector('h1').focus({preventScroll: true});
@@ -131,8 +150,10 @@ function route(event) {
 }
 
 function practiceHeader(subject, topic) {
+  const lesson = theoryLessons[subject.id]?.find(item => item.id === topic.id);
   return `
     <a class="back" href="#${subject.id}/tests">← Тесты · ${subject.name}</a>
+    ${lesson?.id === topic.id ? `<a class="back practice-theory" href="#${subject.id}/theory/${lesson.id}">К теории</a>` : ''}
     <h1>${topic.title}</h1>`;
 }
 
@@ -209,7 +230,7 @@ function renderResult() {
             <p>${question.explanation}</p>
           </li>`;
       }).join('')}</ol>
-      <a class="source" href="${topic.source}">Учебный источник · OpenStax ↗</a>
+      <a class="source" href="${topic.source}">Учебный источник · ${topic.sourceLabel ?? 'OpenStax'} ↗</a>
     </div>`;
   $('restart').addEventListener('click', () => {
     attempt = {subject, topic, answers: [], index: 0};
@@ -227,6 +248,7 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   $('theme').setAttribute('aria-pressed', String(theme === 'dark'));
   document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#14181e' : '#f6f7fa';
+  if (!theory.hidden) drawTheoryGraphs(theory);
   try {
     localStorage.setItem('medlab-theme', theme);
   } catch {

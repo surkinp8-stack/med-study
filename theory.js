@@ -1,0 +1,280 @@
+const theoryLessons = {
+  physiology: [
+    excitableTissuesLesson,
+    musclePhysiologyLesson,
+    neuromuscularLesson,
+    centralNervousSystemLesson,
+    reflexCoordinationLesson,
+    nervousSystemIntegrationLesson
+  ]
+};
+
+function renderTheory(subject, lesson) {
+  const testUrl = `#${subject.id}/tests/${lesson.id}`;
+  theory.innerHTML = `
+    <a class="back" href="#${subject.id}">← ${subject.name}</a>
+    <h1 tabindex="-1">${lesson.title}</h1>
+    <p class="theory-description">${lesson.description}</p>
+    <a class="secondary-button" href="${testUrl}">Перейти к тесту</a>
+    <nav class="theory-contents" aria-label="Содержание урока">
+      <h2>Содержание</h2>
+      <ol>${lesson.sections.map((section, index) => `
+        <li><button type="button" data-theory-section="${index}">${section.title}</button></li>`).join('')}</ol>
+    </nav>
+    <article>
+      ${lesson.sections.map((section, index) => `
+        <section class="theory-section">
+          <h2 id="theory-section-${index}" tabindex="-1">${section.title}</h2>
+          ${section.body}
+        </section>`).join('')}
+    </article>
+    <p><a class="primary-button" href="${testUrl}">Пройти тест</a></p>
+    <section class="theory-sources">
+      <h2>Источники</h2>
+      <ul>${lesson.sources.map(source => `<li><a href="${source.url}">${source.label}</a></li>`).join('')}</ul>
+    </section>`;
+  for (const button of theory.querySelectorAll('[data-theory-section]')) {
+    button.addEventListener('click', () => {
+      const heading = $(`theory-section-${button.dataset.theorySection}`);
+      heading.focus({preventScroll: true});
+      heading.scrollIntoView();
+    });
+  }
+  drawTheoryGraphs(theory);
+}
+
+const muscleGraphAxes = {
+  xMax: 10,
+  yRange: [0, 2.5],
+  xLabel: 'Время',
+  yLabel: 'Напряжение',
+  guides: []
+};
+
+const theoryGraphs = {
+  shuntingInhibition: {
+    xMax: 8,
+    yRange: [-1, 3.2],
+    xLabel: 'Время',
+    yLabel: 'Сдвиг потенциала от покоя',
+    guides: [{value: 0, label: 'Покой'}, {value: 2.8, label: 'Порог'}],
+    stimulusRows: [[1.3]],
+    curve: [
+      [0, 0], [1.3, 0], [1.7, 0.9], [2.05, 2.16], [2.38, 2.45], [2.75, 2.28],
+      [3.25, 1.65], [3.9, 0.98], [4.65, 0.48], [5.45, 0.18], [6.4, 0.03], [8, 0]
+    ],
+    comparison: [
+      [0, 0], [1.3, 0], [1.7, 0.55], [2.05, 0.96], [2.38, 1.08], [2.75, 0.87],
+      [3.25, 0.55], [3.9, 0.2], [4.65, 0.04], [5.45, 0], [8, 0]
+    ],
+    markers: []
+  },
+  reflexSummation: {
+    xMax: 10,
+    yRange: [0, 3.2],
+    xLabel: 'Время',
+    yLabel: 'Деполяризация',
+    guides: [{value: 2.8, label: 'Порог'}],
+    stimulusRows: [[1, 2.65], [1, 6]],
+    curve: [
+      [0, 0], [1, 0], [1.32, 0.6], [1.7, 1.65], [1.95, 1.72], [2.28, 1.53],
+      [2.65, 1.22], [2.98, 1.72], [3.36, 2.55], [3.6, 2.62], [3.95, 2.47],
+      [4.5, 1.69], [5.15, 0.94], [6, 0.35], [7, 0.06], [7.6, 0], [10, 0]
+    ],
+    comparison: [
+      [0, 0], [1, 0], [1.32, 0.6], [1.7, 1.65], [1.95, 1.72], [2.28, 1.53],
+      [2.65, 1.22], [3.2, 0.8], [3.9, 0.36], [4.6, 0.12], [5.4, 0], [6, 0],
+      [6.32, 0.6], [6.7, 1.65], [6.95, 1.72], [7.28, 1.53], [7.65, 1.22],
+      [8.2, 0.8], [8.9, 0.36], [9.6, 0.12], [10, 0.03]
+    ],
+    markers: []
+  },
+  action: {
+    xMax: 8,
+    yRange: [-100, 50],
+    xLabel: 'Время',
+    yLabel: 'Потенциал, мВ',
+    guides: [
+      {value: 0, label: '0'},
+      {value: -55, label: '−55'},
+      {value: -70, label: '−70'}
+    ],
+    curve: [
+      [0, -70], [0.8, -70], [1.12, -67], [1.46, -62], [1.8, -55],
+      [2, -38], [2.19, -6], [2.37, 22], [2.52, 33], [2.66, 30], [2.81, 19],
+      [3, 0], [3.25, -24], [3.5, -46], [3.75, -65], [4.1, -79],
+      [4.45, -82], [4.9, -81], [5.4, -78], [6.05, -74], [6.8, -71], [8, -70]
+    ],
+    comparison: [
+      [0, -70], [0.8, -70], [1.12, -67], [1.46, -64], [1.8, -63],
+      [2.15, -64], [2.55, -66], [3.1, -68], [4, -70], [8, -70]
+    ],
+    markers: [
+      [1.8, -55, '1'], [2.52, 33, '2'], [3.25, -24, '3'], [4.45, -82, '4']
+    ]
+  },
+  duration: {
+    xMax: 6,
+    yRange: [0, 5],
+    xLabel: 'Длительность импульса',
+    yLabel: 'Пороговая сила тока',
+    guides: [
+      {value: 1, label: 'R'},
+      {value: 2, label: '2R', to: 1}
+    ],
+    curve: Array.from({length: 116}, (_, index) => {
+      const duration = 0.25 + 0.05 * index;
+      return [duration, 1 + 1 / duration];
+    }),
+    xGuide: {value: 1, to: 2, label: 'Хронаксия'},
+    markers: [[1, 2]]
+  },
+  muscleTwitch: {
+    ...muscleGraphAxes,
+    yRange: [0, 1.4],
+    stimulusRows: [[1]],
+    curve: [
+      [0, 0], [1.65, 0], [1.9, 0.06], [2.26, 0.28], [2.65, 0.67],
+      [3.15, 0.95], [3.55, 1], [3.95, 0.94], [4.5, 0.73], [5.1, 0.46],
+      [5.8, 0.23], [6.55, 0.09], [7.4, 0.02], [8, 0], [10, 0]
+    ],
+    markers: [[1.32, 0, '1'], [2.65, 0.67, '2'], [5.1, 0.46, '3']]
+  },
+  muscleSummation: {
+    ...muscleGraphAxes,
+    yRange: [0, 1.9],
+    stimulusRows: [[0.35, 2.25], [0.35, 5.1]],
+    curve: [
+      [0, 0], [0.65, 0], [0.95, 0.2], [1.35, 0.79], [1.75, 1],
+      [2.18, 0.87], [2.55, 0.67], [2.9, 1.03], [3.3, 1.5], [3.72, 1.63],
+      [4.18, 1.51], [4.8, 1.08], [5.5, 0.58], [6.15, 0.26], [7.1, 0.05], [8, 0], [10, 0]
+    ],
+    comparison: [
+      [0, 0], [0.65, 0], [0.95, 0.2], [1.35, 0.79], [1.75, 1], [2.18, 0.87],
+      [2.9, 0.44], [3.55, 0.16], [4.3, 0.03], [4.85, 0], [5.4, 0],
+      [5.7, 0.2], [6.1, 0.79], [6.5, 1], [6.93, 0.87], [7.65, 0.44],
+      [8.3, 0.16], [9.05, 0.03], [9.6, 0], [10, 0]
+    ],
+    markers: []
+  },
+  muscleTetanus: {
+    ...muscleGraphAxes,
+    stimulusRows: [[0.35, 0.9, 1.45, 2, 2.55, 3.1, 3.65, 4.2, 4.75, 5.3, 5.85, 6.4, 6.95], [0.35, 1.65, 2.95, 4.25, 5.55, 6.85]],
+    curve: [
+      [0, 0], [0.65, 0], [0.95, 0.2], [1.3, 0.7], [1.65, 1.2], [2.1, 1.66],
+      [2.6, 1.99], [3.2, 2.14], [4, 2.2], [7.24, 2.2], [7.65, 1.93],
+      [8.15, 1.37], [8.72, 0.73], [9.3, 0.23], [10, 0]
+    ],
+    comparison: [
+      [0, 0], [0.65, 0], [0.95, 0.2], [1.35, 0.79], [1.75, 1], [1.95, 0.95],
+      [2.35, 1.35], [2.67, 1.48], [3.25, 1.13], [3.65, 1.55], [3.98, 1.68],
+      [4.55, 1.29], [4.95, 1.65], [5.28, 1.78], [5.85, 1.36], [6.25, 1.7],
+      [6.58, 1.82], [7.15, 1.39], [7.55, 1.7], [7.88, 1.82], [8.4, 1.51],
+      [9, 0.83], [9.55, 0.3], [10, 0.04]
+    ],
+    markers: []
+  },
+  endPlate: {
+    xMax: 8,
+    yRange: [-100, 55],
+    xLabel: 'Время',
+    yLabel: 'Потенциал мышечной мембраны',
+    guides: [
+      {value: -55, label: 'Порог'},
+      {value: -85, label: 'Покой'}
+    ],
+    curve: [
+      [0, -85], [1, -85], [1.32, -82], [1.62, -72], [1.94, -55], [2.12, -29],
+      [2.32, 13], [2.49, 33], [2.66, 26], [2.86, 2], [3.15, -42],
+      [3.46, -68], [3.85, -81], [4.25, -85], [8, -85]
+    ],
+    comparison: [
+      [0, -85], [1, -85], [1.32, -83], [1.68, -76], [2.12, -67], [2.54, -65],
+      [3.12, -69], [3.86, -76], [4.72, -81], [5.6, -84], [6.5, -85], [8, -85]
+    ],
+    markers: [[1.94, -55, '1'], [2.49, 33, '2'], [2.54, -65, '3']]
+  },
+  muscleFrequency: {
+    ...muscleGraphAxes,
+    xLabel: 'Частота стимуляции',
+    curve: [
+      [0, 0], [1, 0.3], [2, 0.63], [3, 1.13], [4, 1.67], [5, 2.05],
+      [5.7, 2.15], [6.3, 2.09], [7, 1.81], [7.65, 1.29], [8.25, 0.79],
+      [9, 0.37], [10, 0.19]
+    ],
+    markers: [[5.7, 2.15, '1'], [9, 0.37, '2']]
+  }
+};
+
+function drawTheoryGraphs(container) {
+  for (const canvas of container.querySelectorAll('[data-theory-graph]')) {
+    const graph = theoryGraphs[canvas.dataset.theoryGraph];
+    const pen = canvas.getContext('2d');
+    if (!pen) continue;
+
+    const colors = getComputedStyle(canvas);
+    const ink = colors.color;
+    const accent = colors.getPropertyValue('--accent').trim();
+    const [minY, maxY] = graph.yRange;
+    const bounds = {left: 100, right: 674, top: 60, bottom: 292};
+    const x = value => bounds.left + value / graph.xMax * (bounds.right - bounds.left);
+    const y = value => bounds.bottom - (value - minY) / (maxY - minY) * (bounds.bottom - bounds.top);
+    const stroke = (points, color, width, dash = []) => {
+      pen.beginPath();
+      pen.setLineDash(dash);
+      pen.strokeStyle = color;
+      pen.lineWidth = width;
+      for (const [px, py] of points) pen.lineTo(px, py);
+      pen.stroke();
+    };
+
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    pen.font = '25px system-ui, sans-serif';
+    pen.lineCap = 'round';
+    pen.lineJoin = 'round';
+    pen.fillStyle = ink;
+    pen.textAlign = 'left';
+    pen.fillText(graph.yLabel, bounds.left, 36);
+    pen.textAlign = 'right';
+    pen.fillText(graph.xLabel, bounds.right, graph.stimulusRows ? 352 : 341);
+
+    const guideColor = colors.getPropertyValue('--theory-guide').trim();
+    for (const guide of graph.guides) {
+      const level = y(guide.value);
+      stroke([[bounds.left, level], [x(guide.to ?? graph.xMax), level]], guideColor, 2, [7, 7]);
+      pen.fillText(guide.label, bounds.left - 10, level + 8);
+    }
+
+    if (graph.xGuide) {
+      const {value, to, label} = graph.xGuide;
+      const position = x(value);
+      stroke([[position, bounds.bottom], [position, y(to)]], guideColor, 2, [7, 7]);
+      pen.textAlign = 'center';
+      pen.fillText(label, position, 321);
+    }
+
+    stroke([[bounds.left, bounds.top], [bounds.left, bounds.bottom], [bounds.right, bounds.bottom]], ink, 2);
+    for (const [index, stimuli] of (graph.stimulusRows ?? []).entries()) {
+      const top = bounds.bottom + 8 + index * 14;
+      for (const time of stimuli) {
+        stroke([[x(time), top], [x(time), top + 8]], index === 0 ? accent : ink, 3);
+      }
+    }
+    if (graph.comparison) {
+      stroke(graph.comparison.map(([time, value]) => [x(time), y(value)]), ink, 3, [8, 7]);
+    }
+    stroke(graph.curve.map(([time, value]) => [x(time), y(value)]), accent, 5);
+    for (const [time, value, label] of graph.markers) {
+      const px = x(time);
+      const py = y(value);
+      pen.beginPath();
+      pen.fillStyle = accent;
+      pen.arc(px, py, 5, 0, Math.PI * 2);
+      pen.fill();
+      if (label) {
+        pen.textAlign = 'left';
+        pen.fillText(label, px + 11, py - 9);
+      }
+    }
+  }
+}

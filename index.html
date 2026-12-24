@@ -5,14 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7fa">
   <title>MedLab — учебная лаборатория</title>
-  <link rel="stylesheet" href="style.css?v=0.3">
+  <link rel="stylesheet" href="style.css?v=0.4">
+  <link rel="stylesheet" href="theory.css?v=3">
   <script defer src="subjects.js?v=0.2"></script>
-  <script defer src="quizzes.js?v=0.2"></script>
+  <script defer src="excitable-tissues.js?v=3"></script>
+  <script defer src="muscle-physiology.js?v=1"></script>
+  <script defer src="neuromuscular-transmission.js?v=1"></script>
+  <script defer src="central-nervous-system.js?v=1"></script>
+  <script defer src="reflex-coordination.js?v=1"></script>
+  <script defer src="nervous-system-integration.js?v=1"></script>
+  <script defer src="theory.js?v=6"></script>
+  <script defer src="quizzes.js?v=0.8"></script>
   <link rel="stylesheet" href="krebs.css?v=0.6">
   <script defer src="krebs-structures.js?v=0.4"></script>
   <script defer src="krebs-motion.js?v=0.6.1"></script>
   <script defer src="krebs.js?v=0.6.1"></script>
-  <script defer src="app.js?v=0.3"></script>
+  <script defer src="app.js?v=0.5"></script>
 </head>
 <body>
   <header>
@@ -25,7 +33,7 @@
     <section class="intro">
       <span class="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО</span>
       <h1>Медицина.<br><em>Понятнее.</em></h1>
-      <p>Выбери дисциплину, изучи тему в симуляции или проверь знания в тесте.</p>
+      <p>Выбери дисциплину, изучи теорию, запусти симуляцию или проверь знания в тесте.</p>
     </section>
     <section id="catalog">
       <div class="section-head">
@@ -44,6 +52,7 @@
       <div id="topics"></div>
     </section>
     <section id="tests" hidden></section>
+    <section id="theory" hidden></section>
     <section id="simulation" hidden></section>
     <section id="practice" hidden></section>
   </main>

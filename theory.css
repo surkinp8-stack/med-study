@@ -1,0 +1,247 @@
+#theory {
+  max-width: 860px;
+  margin: 0 auto;
+  padding-top: 40px;
+}
+
+#theory h1 {
+  font-size: clamp(32px, 6vw, 56px);
+  overflow-wrap: anywhere;
+}
+
+.theory-description {
+  font-size: 1.1rem;
+  margin-bottom: 20px;
+}
+
+.theory-contents, .theory-section, .theory-sources {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: clamp(16px, 4vw, 32px);
+  margin-block: 20px;
+}
+
+.theory-contents ol, .theory-section ol, .theory-sources ul {
+  padding-inline-start: 1.4em;
+}
+
+.theory-contents button {
+  text-align: left;
+  padding: 5px 3px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.theory-section {
+  line-height: 1.65;
+}
+
+.theory-section h2 {
+  font-size: clamp(22px, 4vw, 29px);
+  line-height: 1.25;
+  scroll-margin-top: 20px;
+}
+
+.theory-section h3 {
+  margin: 1.4em 0 0.4em;
+}
+
+.theory-section p {
+  color: var(--text);
+}
+
+.theory-section dt {
+  font-weight: 720;
+  margin-top: 14px;
+}
+
+.theory-section dd {
+  margin-inline-start: 0;
+}
+
+.theory-section li + li, .theory-sources li + li {
+  margin-top: 8px;
+}
+
+.theory-key {
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.theory-figure {
+  margin: 22px 0;
+  padding: clamp(10px, 3vw, 18px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  --theory-guide: var(--muted);
+}
+
+.theory-figure h4 {
+  margin: 0;
+}
+
+.theory-figure canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.theory-figure figcaption {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.theory-legend span {
+  display: block;
+}
+
+.legend-line {
+  display: inline-block;
+  width: 22px;
+  border-top: 3px solid var(--accent);
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+
+.legend-line.dashed {
+  border-top: 2px dashed var(--text);
+}
+
+.theory-sources a, .practice-theory {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.practice-theory {
+  margin-left: 1em;
+}
+
+.theory-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.theory-table th, .theory-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.theory-table caption {
+  text-align: left;
+  font-weight: 720;
+  padding-bottom: 8px;
+}
+
+.nerve-diagram {
+  display: grid;
+  gap: 12px;
+  margin-block: 12px;
+}
+
+.nerve-segments {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat;
+  margin-top: 6px;
+}
+
+.nerve-segments span {
+  flex: 1;
+  height: 24px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+}
+
+.nerve-segments span + span {
+  margin-inline-start: 9px;
+}
+
+.nerve-segments.unmyelinated span {
+  height: 10px;
+  border-radius: 0;
+  margin-inline-start: 0;
+  background: var(--accent);
+  border-color: var(--surface);
+}
+
+.synapse-diagram {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin-block: 12px;
+}
+
+.synapse-diagram div {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.synapse-diagram strong {
+  display: block;
+  color: var(--accent);
+}
+
+.theory-section .reflex-flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(103px, 100%), 1fr));
+  gap: 8px;
+  list-style: none;
+  counter-reset: reflex-step;
+  padding: 0;
+}
+
+.reflex-flow li {
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.theory-section .reflex-flow li + li {
+  margin-top: 0;
+}
+
+.reflex-flow li::before {
+  counter-increment: reflex-step;
+  content: counter(reflex-step);
+  display: block;
+  color: var(--accent);
+  font-weight: 720;
+}
+
+.reflex-flow strong {
+  display: block;
+}
+
+.occlusion-example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.occlusion-example div {
+  flex: 1 1 135px;
+  padding: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.occlusion-example strong {
+  display: block;
+  color: var(--accent);
+}

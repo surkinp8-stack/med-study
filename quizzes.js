@@ -66,6 +66,12 @@ const quizzes = {
     }
   ],
   physiology: [
+    excitableTissuesQuiz,
+    musclePhysiologyQuiz,
+    neuromuscularQuiz,
+    centralNervousSystemQuiz,
+    reflexCoordinationQuiz,
+    nervousSystemIntegrationQuiz,
     {
       id: 'cardiac-cycle',
       title: 'Сердечный цикл',
