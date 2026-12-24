@@ -206,7 +206,7 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
     context.restore();
   }
 
-  function ring(t, index) {
+  function ring(t, index, activeIndex = index) {
     const {cx, cy, radius, points} = krebsRingLayout(width, height);
     const target = points[index];
     const zoom = 1 + t * 2.85;
@@ -218,7 +218,7 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
     context.translate(cx, cy);
     context.scale(zoom, zoom);
     context.translate(-focus.x, -focus.y);
-    const marker = points[index];
+    const marker = points[activeIndex];
     context.beginPath();
     context.arc(marker.x, marker.y, 13, 0, Math.PI * 2);
     context.fillStyle = '#22484b';
@@ -231,8 +231,8 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
       const end = point.angle + Math.PI / 4 - .15;
       context.beginPath();
       context.arc(cx, cy, radius, start, end);
-      context.strokeStyle = i === index ? krebsPalette.active : krebsPalette.ring;
-      context.lineWidth = i === index ? 1.8 : 1.1;
+      context.strokeStyle = i === activeIndex ? krebsPalette.active : krebsPalette.ring;
+      context.lineWidth = i === activeIndex ? 1.8 : 1.1;
       context.stroke();
       const last = {x: cx + Math.cos(end) * radius, y: cy + Math.sin(end) * radius};
       context.beginPath();
@@ -357,7 +357,7 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
     const travel = krebsEase(transport.progress);
     const delta = transport.to === transport.from ? 0 : Math.PI / 4;
     const angle = from.angle + delta * travel;
-    const orbit = radius * .59;
+    const orbit = radius * (width < 550 ? .40 : .50);
     const x = cx + Math.cos(angle) * orbit;
     const y = cy + Math.sin(angle) * orbit;
     const position = {
@@ -395,12 +395,12 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
     context.fill();
     context.stroke();
     context.restore();
+    const markerSize = key => key === 'A' || key === 'B' ? (width < 550 ? 12 : 14) : 6;
     for (const bond of graph.bonds.values()) {
       const first = graph.atoms.get(bond.first);
       const second = graph.atoms.get(bond.second);
-      const miniSize = width < 550 && zoom < .3 ? 8 : Math.max(10, scale * 17);
-      const a = {...first, ...box(first, miniSize)};
-      const b = {...second, ...box(second, miniSize)};
+      const a = {...first, w: markerSize(first.key), h: markerSize(first.key)};
+      const b = {...second, w: markerSize(second.key), h: markerSize(second.key)};
       strokeLine(a, b, krebsPalette.bond, 1.15, opacity);
       if (bond.order > 1) {
         const direction = Math.atan2(b.y - a.y, b.x - a.x);
@@ -409,10 +409,24 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
         strokeLine(parallel(a), parallel(b), krebsPalette.bond, 1, opacity);
       }
     }
-    const size = width < 550 && zoom < .3 ? 8 : Math.max(10, scale * 17);
-    for (const atom of graph.atoms.values()) {
-      paintAtom(atom, atom, size, opacity);
+    context.save();
+    context.globalAlpha = opacity;
+    for (const {key, x, y, label} of graph.atoms.values()) {
+      const marked = key === 'A' || key === 'B';
+      const radius = markerSize(key) / 2;
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fillStyle = marked ? krebsPalette[key] : label.startsWith('O') ? '#ffb49a' : '#c4d2d7';
+      context.fill();
+      if (marked) {
+        context.font = '750 8px system-ui';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillStyle = '#171a2a';
+        context.fillText(key === 'A' ? '1' : '2', x, y);
+      }
     }
+    context.restore();
   }
 
   function draw() {
@@ -431,7 +445,7 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
       for (let y = 16; y < height; y += 22) context.fillRect(x, y, 1, 1);
     }
     const easedZoom = krebsEase(zoom);
-    ring(easedZoom, transport?.progress > .55 ? transport.to : index);
+    ring(easedZoom, index, transport?.from ?? index);
     if (transport) traveler(transport, easedZoom);
     if (zoom > .44) {
       const to = krebsMotionState(index, frame, width, height);

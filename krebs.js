@@ -325,12 +325,16 @@ function mountKrebs(container, subject) {
     });
   }
 
+  function revealStage() {
+    find('.motion-shell').scrollIntoView({block: 'start', behavior: motionPreference.matches ? 'auto' : 'smooth'});
+  }
+
   function openReaction(index, wholeCycle = guided) {
     stopMotion();
     guided = wholeCycle;
     mode = 'reaction';
     if (view.zoom === 0) {
-      find('.motion-shell').scrollIntoView({block: 'start', behavior: motionPreference.matches ? 'auto' : 'smooth'});
+      revealStage();
     }
     view.index = index;
     view.frame = 0;
@@ -344,6 +348,7 @@ function mountKrebs(container, subject) {
   }
 
   function beginTransport() {
+    revealStage();
     mode = 'transport';
     view.transport = {from: view.index, to: Math.min(last, view.index + 1), progress: 0};
     describeTransport();
@@ -361,6 +366,7 @@ function mountKrebs(container, subject) {
   }
 
   function zoomToArrival() {
+    revealStage();
     view.index = view.transport.to;
     view.frame = 0;
     view.previous = null;
