@@ -1,4 +1,5 @@
 const theoryLessons = {
+  microbiology: microbiologyLessons,
   physiology: [
     excitableTissuesLesson,
     musclePhysiologyLesson,

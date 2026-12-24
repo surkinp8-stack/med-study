@@ -1,4 +1,5 @@
 const quizzes = {
+  microbiology: microbiologyQuizzes,
   biochemistry: [
     {
       id: 'krebs-cycle',
