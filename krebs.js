@@ -88,11 +88,12 @@ const krebsCofactors = [
 function mountKrebs(container, subject) {
   const count = krebsReactions.length;
   const last = count - 1;
-  let index = 0;
-  let frameIndex = 0;
-  let timer;
-  let playing = false;
-  let tour = false;
+  const view = {index: 0, frame: 0, zoom: 0, mix: 1, previous: null};
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  let sequence = null;
+  let animation = null;
+  let request = 0;
+  let paused = false;
 
   container.innerHTML = `
     <a class="back" href="#${subject.id}">← ${subject.name}</a>
@@ -100,59 +101,60 @@ function mountKrebs(container, subject) {
       <div>
         <span class="material-type">Интерактивная симуляция</span>
         <h1 tabindex="-1">Цикл Кребса</h1>
-        <p>Проследи, как меняются связи и группы в каждой из восьми реакций.</p>
+        <p>Проследи путь двух углеродов ацетил-КоА за первый оборот.</p>
       </div>
       <a class="secondary-button" href="#${subject.id}/tests/krebs-cycle">Тест по циклу Кребса ↗</a>
     </div>
 
-    <section class="cycle-overview">
-      <div class="cycle-section-head">
-        <div>
-          <h2 tabindex="-1">Общий план цикла</h2>
-          <p>Выбери продукт реакции на схеме, чтобы рассмотреть её крупнее.</p>
-        </div>
-        <div class="cycle-actions">
-          <button type="button" class="secondary-button cycle-first">Первая реакция</button>
-          <button type="button" class="primary-button cycle-tour">Воспроизвести весь цикл</button>
-        </div>
-      </div>
-      <div class="cycle-map">
-        ${krebsReactions.map((reaction, i) => `
-          <button type="button" class="cycle-map-card" data-reaction="${i}" aria-label="Реакция ${i + 1}. ${krebsStructures[reaction.product].name}">
-            <span class="cycle-map-label"><span>${String(i + 1).padStart(2, '0')}</span><strong>${krebsStructures[reaction.product].name}</strong></span>
-            ${krebsStructure(reaction.product)}
-          </button>`).join('')}
-      </div>
-      <p class="cycle-overview-note">После восьмой реакции оксалоацетат возвращается к первой.</p>
-    </section>
-
-    <section class="cycle-lab" hidden>
-      <div class="cycle-section-head">
-        <div>
-          <button type="button" class="cycle-overview-link">← К общей схеме</button>
-          <p class="cycle-step"></p>
-          <h2 class="cycle-enzyme" tabindex="-1"></h2>
-        </div>
-        <div class="cycle-actions">
-          <button type="button" class="secondary-button cycle-prev">← Предыдущая</button>
-          <button type="button" class="primary-button cycle-play">Запустить реакцию</button>
-          <button type="button" class="secondary-button cycle-next">Следующая →</button>
-        </div>
-      </div>
-      <div class="cycle-zoom">
-        <div class="cycle-frame-bar">
-          <div class="cycle-reaction-tabs" aria-label="Реакции цикла">
-          ${krebsReactions.map((reaction, i) => `<button type="button" data-reaction="${i}"
-            aria-label="Реакция ${i + 1}. ${krebsStructures[reaction.product].name}">${i + 1}</button>`).join('')}
+    <section class="motion-shell">
+      <div class="motion-toolbar">
+        <div class="motion-overview-tools">
+          <h2 tabindex="-1">Кольцо реакций</h2>
+          <p>Выбери участок кольца или запусти первую реакцию.</p>
+          <div class="cycle-actions">
+            <button type="button" class="primary-button motion-first">Запустить реакцию 1</button>
+            <button type="button" class="secondary-button motion-tour">Весь цикл</button>
           </div>
-          <button type="button" class="secondary-button cycle-frame-next">Следующий кадр ↓</button>
         </div>
-        <div class="cycle-scene"></div>
-        <div class="cycle-explanation" aria-live="polite"></div>
-        <div class="cycle-legend">
-          <span><i></i> Связь или группа меняется</span>
-          <span><i></i> Группа отщепляется</span>
+        <div class="motion-reaction-tools" hidden>
+          <div>
+            <button type="button" class="motion-back">← К кольцу</button>
+            <h2 class="motion-step"></h2>
+          </div>
+          <div class="cycle-actions">
+            <button type="button" class="secondary-button motion-prev" aria-label="Предыдущая реакция">←</button>
+            <button type="button" class="primary-button motion-play">Запустить реакцию</button>
+            <button type="button" class="secondary-button motion-frame">Следующее превращение</button>
+            <button type="button" class="secondary-button motion-next" aria-label="Следующая реакция">→</button>
+          </div>
         </div>
+      </div>
+
+      <div class="motion-stage">
+        <canvas aria-hidden="true"></canvas>
+        <div class="motion-center" aria-hidden="true">
+          <span>ПЕРВЫЙ ОБОРОТ</span>
+          <strong>Цикл Кребса</strong>
+          <small>8 реакций</small>
+        </div>
+        <div class="motion-ring" aria-label="Выбор реакции">
+          ${krebsReactions.map((reaction, i) => `
+            <button type="button" class="motion-node" data-reaction="${i}" aria-label="Реакция ${i + 1}. ${krebsStructures[reaction.product].name}">
+              <span>${String(i + 1).padStart(2, '0')}</span><strong>${krebsStructures[reaction.product].name}</strong>
+            </button>`).join('')}
+        </div>
+        <div class="motion-enzyme" hidden><span>Фермент</span><strong></strong></div>
+        <div class="motion-key">
+          <span><b>C₁</b> карбонильный</span>
+          <span><b>C₂</b> метильный</span>
+        </div>
+      </div>
+
+      <div class="motion-description" aria-live="polite">
+        <div class="motion-phase"></div>
+        <p class="motion-note">Обе метки принадлежат ацетил-КоА. В первом обороте эти углероды остаются в цикле, а CO₂ выделяется из исходного оксалоацетата.</p>
+        <div class="motion-events"></div>
+        <div class="motion-bond-key" hidden><span>Образуется связь</span><span>Рвётся связь</span></div>
       </div>
     </section>
 
@@ -162,166 +164,225 @@ function mountKrebs(container, subject) {
         <div><dt>GTP / ATP</dt><dd>1</dd></div><div><dt>CO₂</dt><dd>2</dd></div></dl>
     </section>
     <details class="cycle-reference">
-      <summary>Обозначения и полные структуры кофакторов</summary>
-      <p>На схеме карбоксильные группы записаны как COO⁻, часть молекулы кофермента A сокращена до «КоА». Стереохимия изоцитрата и малата указана в описаниях реакций.</p>
+      <summary>Структурные формулы, метки и кофакторы</summary>
+      <p>После симметричного сукцината возможны две ориентации меток. В анимации показана одна из них. Гидрогены в группах CH₂, CH₃ и OH записаны сокращённо.</p>
+      <div class="motion-formulas">${krebsReactions.map(({product}) => `
+        <div><strong>${krebsStructures[product].name}</strong>${krebsStructure(product)}</div>`).join('')}</div>
       <ul>${krebsCofactors.map(([name, id]) => `<li><a href="https://www.kegg.jp/entry/${id}">${name} ↗</a></li>`).join('')}</ul>
     </details>
-    <p class="cycle-source"><a class="source" href="https://openstax.org/books/organic-chemistry/pages/29-7-the-citric-acid-cycle">Реакции и механизмы · OpenStax ↗</a></p>`;
+    <p class="cycle-source">
+      <a class="source" href="https://openstax.org/books/organic-chemistry/pages/29-7-the-citric-acid-cycle">Реакции и механизмы · OpenStax ↗</a>
+      <a class="source" href="https://ocw.mit.edu/courses/5-07sc-biological-chemistry-i-fall-2013/fe54093ead38e6fa34d6e5088ce05d30_4BwB43Smu7o.pdf#page=4">Путь углерода · MIT OpenCourseWare ↗</a>
+    </p>`;
 
-  const overview = container.querySelector('.cycle-overview');
-  const lab = container.querySelector('.cycle-lab');
-  const step = container.querySelector('.cycle-step');
-  const enzyme = container.querySelector('.cycle-enzyme');
-  const scene = container.querySelector('.cycle-scene');
-  const explanation = container.querySelector('.cycle-explanation');
-  const previous = container.querySelector('.cycle-prev');
-  const next = container.querySelector('.cycle-next');
-  const play = container.querySelector('.cycle-play');
-  const nextFrame = container.querySelector('.cycle-frame-next');
-  const reactionTabs = [...lab.querySelectorAll('[data-reaction]')];
+  const find = selector => container.querySelector(selector);
+  const ringButtons = [...container.querySelectorAll('.motion-node')];
+  const overview = find('.motion-overview-tools');
+  const controls = find('.motion-reaction-tools');
+  const center = find('.motion-center');
+  const ring = find('.motion-ring');
+  const enzyme = find('.motion-enzyme');
+  const phase = find('.motion-phase');
+  const note = find('.motion-note');
+  const events = find('.motion-events');
+  const play = find('.motion-play');
+  const nextFrame = find('.motion-frame');
+  const previous = find('.motion-prev');
+  const next = find('.motion-next');
+  const description = find('.motion-description');
+  const bondKey = find('.motion-bond-key');
+  const defaultNote = note.textContent;
 
-  function cancelPlayback() {
-    clearTimeout(timer);
-    playing = false;
+  const canvas = createKrebsCanvas(find('canvas'), ringButtons, () => view, zoom => {
+    ring.style.opacity = String(Math.max(0, 1 - zoom * 1.8));
+    center.style.opacity = ring.style.opacity;
+    enzyme.style.opacity = String(Math.max(0, (zoom - .40) / .60));
+  });
+
+  function showControls(inReaction) {
+    overview.hidden = inReaction;
+    controls.hidden = !inReaction;
+    enzyme.hidden = !inReaction;
+    bondKey.hidden = !inReaction;
+    ring.inert = inReaction;
   }
 
-  function renderFrame() {
-    const reaction = krebsReactions[index];
-    const frame = reaction.frames[frameIndex];
-    const molecule = krebsStructures[frame.molecule];
-    const finished = frameIndex === reaction.frames.length - 1;
-    const eventTags = frame.events?.map(event => {
-      const tone = event.startsWith('CO₂') ? 'leaving' : 'active';
-      return `<span class="cycle-event ${tone}">${event}</span>`;
-    }).join('') || '';
-
-    step.textContent = `Реакция ${index + 1} из ${count} · ${reaction.type}`;
-    enzyme.textContent = reaction.enzyme;
-    reactionTabs.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-    previous.disabled = index === 0;
-    next.disabled = index === last;
-    nextFrame.disabled = finished;
-    play.textContent = playing ? 'Пауза' : finished ? 'Повторить реакцию' :
-      frameIndex === 0 ? 'Запустить реакцию' : 'Продолжить';
-    explanation.setAttribute('aria-live', playing ? 'off' : 'polite');
-
-    scene.innerHTML = `
-      <div class="cycle-phase"><span>${frameIndex + 1} / ${reaction.frames.length}</span> ${frame.title}</div>
-      <div class="cycle-molecules ${finished ? 'is-product' : ''}">
-        <div class="cycle-molecule-panel">
-          ${krebsStructure(frame.molecule, frame)}
-          <strong>${molecule.name}</strong>
-        </div>
-        ${frame.partner ? `
-          <span class="cycle-molecule-plus" aria-hidden="true">+</span>
-          <div class="cycle-molecule-panel ${frame.partner === 'co2' ? 'is-detached' : ''}">
-            ${krebsStructure(frame.partner, {active: frame.partnerActive, leaving: frame.partnerLeaving})}
-            <strong>${krebsStructures[frame.partner].name}</strong>
-          </div>` : ''}
-      </div>
-      <div class="cycle-events">${eventTags}</div>
-      ${frame.events?.some(event => event.startsWith('NAD⁺ → NADH')) ? `
-        <div class="cycle-redox">
-          <div class="cycle-redox-label"><strong>Куда переходит гидрид</strong><span>H⁻ присоединяется к C4 никотинамидного кольца. R — остальная часть кофермента.</span></div>
-          <div class="cycle-redox-graphs">
-            <div>${krebsStructure('nad', {active: [0, 3]})}<strong>NAD⁺</strong></div>
-            <span class="cycle-redox-arrow" aria-hidden="true">→</span>
-            <div>${krebsStructure('nadh', {active: [0, 3]})}<strong>NADH</strong></div>
-          </div>
-        </div>` : ''}`;
-    explanation.textContent = frame.text;
+  function frameFinished() {
+    return view.frame === krebsReactions[view.index].frames.length - 1;
   }
 
-  function selectReaction(reactionIndex) {
-    index = reactionIndex;
-    frameIndex = 0;
-    overview.hidden = true;
-    lab.hidden = false;
-    renderFrame();
-    enzyme.focus({preventScroll: true});
-    lab.scrollIntoView({block: 'nearest'});
+  function updateControls() {
+    play.textContent = paused ? 'Продолжить' : sequence ? 'Пауза' :
+      frameFinished() ? 'Повторить реакцию' : 'Запустить реакцию';
+    play.disabled = !sequence && Boolean(animation);
+    nextFrame.disabled = Boolean(sequence || animation) || frameFinished();
+    previous.disabled = view.index === 0;
+    next.disabled = view.index === last;
   }
 
-  function showOverview() {
-    cancelPlayback();
-    tour = false;
-    overview.hidden = false;
-    lab.hidden = true;
-    const heading = overview.querySelector('h2');
-    heading.focus({preventScroll: true});
-    overview.scrollIntoView({block: 'nearest'});
+  function describeFrame() {
+    const reaction = krebsReactions[view.index];
+    const frame = reaction.frames[view.frame];
+    find('.motion-step').textContent = `Реакция ${view.index + 1} из ${count} · ${reaction.type}`;
+    enzyme.querySelector('strong').textContent = reaction.enzyme;
+    phase.textContent = frame.title;
+    note.textContent = frame.text + (view.index === 4 && frameFinished()
+      ? ' Сукцинат симметричен. Дальше показана одна из двух ориентаций меток.' : '');
+    events.innerHTML = (frame.events ?? []).map(event => `<span>${event}</span>`).join('');
+    description.setAttribute('aria-live', sequence && !paused ? 'off' : 'polite');
+    updateControls();
   }
 
-  function advance() {
-    const frames = krebsReactions[index].frames;
-    if (frameIndex < frames.length - 1) {
-      frameIndex += 1;
+  function stopMotion() {
+    cancelAnimationFrame(request);
+    request = 0;
+    animation = null;
+    sequence = null;
+    paused = false;
+  }
+
+  function tick(time) {
+    if (!animation) return;
+    animation.elapsed += animation.last === null ? 0 : time - animation.last;
+    animation.last = time;
+    const progress = Math.min(1, animation.elapsed / animation.duration);
+    if (animation.field) {
+      view[animation.field] = krebsMix(animation.start, animation.end, progress);
+      canvas.draw();
+    }
+    if (progress === 1) {
+      const finish = animation.finish;
+      animation = null;
+      request = 0;
+      finish();
     } else {
-      index += 1;
-      frameIndex = 0;
+      request = requestAnimationFrame(tick);
     }
+  }
 
-    const atProduct = frameIndex === krebsReactions[index].frames.length - 1;
-    if (atProduct && (!tour || index === last)) {
-      cancelPlayback();
-      tour = false;
-      renderFrame();
-      return;
+  function animate(field, end, duration, finish) {
+    const time = field && motionPreference.matches ? 1 : duration;
+    animation = {field, end, duration: time, finish, start: view[field], elapsed: 0, last: null};
+    request = requestAnimationFrame(tick);
+    updateControls();
+  }
+
+  function changeFrame(index, frame, done) {
+    view.previous = {index: view.index, frame: view.frame};
+    view.index = index;
+    view.frame = frame;
+    view.mix = 0;
+    describeFrame();
+    animate('mix', 1, 1500, () => {
+      view.previous = null;
+      canvas.draw();
+      done();
+      updateControls();
+    });
+  }
+
+  function nextInSequence() {
+    if (!sequence) return;
+    if (!frameFinished()) {
+      changeFrame(view.index, view.frame + 1, () => animate(null, 1, 950, nextInSequence));
+    } else if (sequence === 'cycle' && view.index < last) {
+      changeFrame(view.index + 1, 0, () => animate(null, 1, 900, nextInSequence));
+    } else {
+      sequence = null;
+      describeFrame();
     }
-    renderFrame();
-    timer = setTimeout(advance, atProduct ? 3000 : 2400);
   }
 
-  function startPlayback() {
-    playing = true;
-    renderFrame();
-    timer = setTimeout(advance, 1700);
+  function openReaction(index, mode = null) {
+    stopMotion();
+    view.index = index;
+    view.frame = 0;
+    view.previous = null;
+    view.mix = 1;
+    showControls(true);
+    describeFrame();
+    if (view.zoom < 1) {
+      canvas.draw();
+      animate('zoom', 1, 1000, () => {
+        if (mode) {
+          sequence = mode;
+          describeFrame();
+          animate(null, 1, 850, nextInSequence);
+        } else {
+          updateControls();
+        }
+      });
+    } else if (mode) {
+      sequence = mode;
+      describeFrame();
+      animate(null, 1, 850, nextInSequence);
+    } else {
+      canvas.draw();
+    }
+    find('.motion-back').focus({preventScroll: true});
   }
 
-  function selectManually(reactionIndex) {
-    cancelPlayback();
-    tour = false;
-    selectReaction(reactionIndex);
+  function showRing() {
+    stopMotion();
+    animate('zoom', 0, 780, () => {
+      showControls(false);
+      phase.textContent = '';
+      note.textContent = defaultNote;
+      events.innerHTML = '';
+      description.setAttribute('aria-live', 'polite');
+      overview.querySelector('h2').focus({preventScroll: true});
+    });
   }
 
-  container.querySelectorAll('[data-reaction]').forEach(button => {
-    button.addEventListener('click', () => selectManually(Number(button.dataset.reaction)));
+  for (const button of ringButtons) {
+    button.addEventListener('click', () => openReaction(Number(button.dataset.reaction)));
+  }
+  find('.motion-first').addEventListener('click', () => openReaction(0, 'reaction'));
+  find('.motion-tour').addEventListener('click', () => openReaction(0, 'cycle'));
+  find('.motion-back').addEventListener('click', showRing);
+  previous.addEventListener('click', () => openReaction(view.index - 1));
+  next.addEventListener('click', () => {
+    if (view.zoom === 1 && frameFinished() && !animation) {
+      changeFrame(view.index + 1, 0, () => {});
+    } else {
+      openReaction(view.index + 1);
+    }
   });
-  container.querySelector('.cycle-first').addEventListener('click', () => selectManually(0));
-  container.querySelector('.cycle-tour').addEventListener('click', () => {
-    tour = true;
-    selectReaction(0);
-    startPlayback();
-  });
-  container.querySelector('.cycle-overview-link').addEventListener('click', showOverview);
-  previous.addEventListener('click', () => selectManually(index - 1));
-  next.addEventListener('click', () => selectManually(index + 1));
-  nextFrame.addEventListener('click', () => {
-    cancelPlayback();
-    tour = false;
-    frameIndex += 1;
-    renderFrame();
-    if (nextFrame.disabled) play.focus({preventScroll: true});
-  });
+  nextFrame.addEventListener('click', () => changeFrame(view.index, view.frame + 1, () => {
+    if (nextFrame.disabled || frameFinished()) play.focus({preventScroll: true});
+  }));
   play.addEventListener('click', () => {
-    if (playing) {
-      cancelPlayback();
-      renderFrame();
-      return;
+    if (paused) {
+      paused = false;
+      animation.last = null;
+      request = requestAnimationFrame(tick);
+    } else if (sequence && animation) {
+      paused = true;
+      cancelAnimationFrame(request);
+    } else {
+      sequence = 'reaction';
+      if (frameFinished()) {
+        view.frame = 0;
+        view.mix = 1;
+        view.previous = null;
+        canvas.draw();
+      }
+      animate(null, 1, 360, nextInSequence);
     }
-    const atProduct = frameIndex === krebsReactions[index].frames.length - 1;
-    if (atProduct && !tour) frameIndex = 0;
-    startPlayback();
+    describeFrame();
   });
 
-  return cancelPlayback;
+  return () => {
+    stopMotion();
+    canvas.destroy();
+  };
 }
 
 const simulations = {
   biochemistry: {
     id: 'krebs-simulation',
     title: 'Цикл Кребса',
-    description: 'Структурные формулы и анимация каждой реакции, от оксалоацетата до его регенерации.',
+    description: 'Проследи движение атомов и связи, которые рвутся и образуются в каждой реакции.',
     caption: '8 реакций',
     mount: mountKrebs
   }
