@@ -8,7 +8,8 @@ const theoryLessons = {
     nervousSystemIntegrationLesson,
     autonomicLesson,
     metabolismLesson,
-    heartLesson
+    heartLesson,
+    ecgLesson
   ]
 };
 

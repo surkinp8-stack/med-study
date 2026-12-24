@@ -170,6 +170,7 @@ function renderQuestion() {
       <form id="answer-form">
         <fieldset>
           <legend tabindex="-1">${question.prompt}</legend>
+          ${question.figure ?? ''}
           ${question.options.map((option, choice) => `
             <label class="answer-option">
               <input type="radio" name="answer" value="${choice}" ${selected === choice ? 'checked' : ''} required>
@@ -225,6 +226,7 @@ function renderResult() {
           <li class="review-item">
             <p class="review-status ${correct ? 'correct' : 'incorrect'}">${correct ? 'Верно' : 'Ошибка'}</p>
             <h3>${question.prompt}</h3>
+            ${question.figure ?? ''}
             <p>Твой ответ: ${question.options[answers[index]]}</p>
             ${correct ? '' : `<p>Правильный ответ: <strong>${question.options[question.correct]}</strong></p>`}
             <p>${question.explanation}</p>
