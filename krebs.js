@@ -90,9 +90,10 @@ function mountKrebs(container, subject) {
   const last = count - 1;
   const formulaIds = ['acetyl', ...krebsReactions.map(({product}) => product),
     'citryl', 'aconitate', 'oxalosuccinate', 'water', 'co2', 'nad', 'nadh'];
-  const view = {index: 0, frame: 0, zoom: 0, mix: 1, previous: null};
+  const view = {index: 0, frame: 0, zoom: 0, mix: 1, previous: null, transport: null};
   const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-  let sequence = null;
+  let mode = 'overview';
+  let guided = false;
   let animation = null;
   let request = 0;
   let paused = false;
@@ -111,11 +112,13 @@ function mountKrebs(container, subject) {
     <section class="motion-shell">
       <div class="motion-toolbar">
         <div class="motion-overview-tools">
-          <h2 tabindex="-1">Кольцо реакций</h2>
-          <p>Выбери участок кольца или запусти первую реакцию.</p>
+          <div>
+            <h2 tabindex="-1">Кольцо реакций</h2>
+            <p>Выбери реакцию или пройди весь цикл в своём темпе.</p>
+          </div>
           <div class="cycle-actions">
-            <button type="button" class="primary-button motion-first">Запустить реакцию 1</button>
-            <button type="button" class="secondary-button motion-tour">Весь цикл</button>
+            <button type="button" class="secondary-button motion-first">Первая реакция</button>
+            <button type="button" class="primary-button motion-tour">Весь цикл</button>
           </div>
         </div>
         <div class="motion-reaction-tools" hidden>
@@ -125,12 +128,13 @@ function mountKrebs(container, subject) {
           </div>
           <div class="cycle-actions">
             <button type="button" class="secondary-button motion-prev" aria-label="Предыдущая реакция">←</button>
-            <button type="button" class="primary-button motion-play">Запустить реакцию</button>
-            <button type="button" class="secondary-button motion-frame">Следующее превращение</button>
+            <button type="button" class="primary-button motion-play"></button>
             <button type="button" class="secondary-button motion-next" aria-label="Следующая реакция">→</button>
           </div>
         </div>
       </div>
+
+      <div class="motion-caption" hidden></div>
 
       <div class="motion-stage">
         <canvas aria-hidden="true"></canvas>
@@ -184,54 +188,96 @@ function mountKrebs(container, subject) {
   const center = find('.motion-center');
   const ring = find('.motion-ring');
   const enzyme = find('.motion-enzyme');
+  const caption = find('.motion-caption');
   const phase = find('.motion-phase');
   const note = find('.motion-note');
   const events = find('.motion-events');
   const play = find('.motion-play');
-  const nextFrame = find('.motion-frame');
   const previous = find('.motion-prev');
   const next = find('.motion-next');
-  const description = find('.motion-description');
   const bondKey = find('.motion-bond-key');
   const defaultNote = note.textContent;
-
   const canvas = createKrebsCanvas(find('canvas'), ringButtons, () => view, zoom => {
     ring.style.opacity = String(Math.max(0, 1 - zoom * 1.8));
-    center.style.opacity = ring.style.opacity;
+    center.style.opacity = view.transport ? '0' : ring.style.opacity;
     enzyme.style.opacity = String(Math.max(0, (zoom - .40) / .60));
   });
-
-  function showControls(inReaction) {
-    overview.hidden = inReaction;
-    controls.hidden = !inReaction;
-    enzyme.hidden = !inReaction;
-    bondKey.hidden = !inReaction;
-    ring.inert = inReaction;
-  }
 
   function frameFinished() {
     return view.frame === krebsReactions[view.index].frames.length - 1;
   }
 
+  function productName(index) {
+    return krebsStructures[krebsReactions[index].product].name;
+  }
+
+  function formatMolecules(index, frameIndex) {
+    const frame = krebsReactions[index].frames[frameIndex];
+    const partner = krebsMotionDetails[index][frameIndex].partner ?? frame.partner;
+    const names = [krebsStructures[frame.molecule].name];
+    if (partner) names.push(krebsStructures[partner].name);
+    return names.join(' + ');
+  }
+
   function updateControls() {
-    play.textContent = paused ? 'Продолжить' : sequence ? 'Пауза' :
-      frameFinished() ? 'Повторить реакцию' : 'Запустить реакцию';
-    play.disabled = !sequence && Boolean(animation);
-    nextFrame.disabled = Boolean(sequence || animation) || frameFinished();
-    previous.disabled = view.index === 0;
-    next.disabled = view.index === last;
+    const finished = frameFinished();
+    const onRing = mode === 'overview';
+    const movingProduct = Boolean(view.transport);
+    overview.hidden = !onRing;
+    controls.hidden = onRing;
+    caption.hidden = onRing;
+    ring.inert = !onRing;
+    ring.dataset.transport = String(movingProduct);
+    for (const [i, button] of ringButtons.entries()) {
+      button.classList.toggle('is-current', i === (view.transport?.to ?? view.index));
+      button.classList.toggle('is-passed', guided && i < (view.transport?.to ?? view.index));
+    }
+    enzyme.hidden = onRing || mode === 'arrived' || mode === 'complete';
+    bondKey.hidden = mode !== 'reaction';
+    previous.hidden = next.hidden = guided || mode !== 'reaction';
+    previous.disabled = view.index === 0 || Boolean(animation);
+    next.disabled = view.index === last || Boolean(animation);
+    if (animation) play.textContent = paused ? 'Продолжить движение' : 'Пауза';
+    else if (mode === 'arrived') play.textContent = `Приблизить реакцию ${view.transport.to + 1}`;
+    else if (mode === 'complete') play.textContent = 'К общему плану';
+    else if (!finished) play.textContent = 'Выполнить превращение';
+    else if (guided) play.textContent = view.index === last ? 'Завершить оборот' : 'Показать переход по кольцу';
+    else play.textContent = 'Посмотреть реакцию сначала';
   }
 
   function describeFrame() {
     const reaction = krebsReactions[view.index];
     const frame = reaction.frames[view.frame];
+    const nextFrame = reaction.frames[view.frame + 1];
     find('.motion-step').textContent = `Реакция ${view.index + 1} из ${count} · ${reaction.type}`;
     enzyme.querySelector('strong').textContent = reaction.enzyme;
+    const molecule = formatMolecules(view.index, view.frame);
+    const old = view.previous ? formatMolecules(view.previous.index, view.previous.frame) : '';
+    caption.innerHTML = old ? `<strong>${old}</strong><span>→</span><strong>${molecule}</strong>` :
+      `<strong>${molecule}</strong>`;
     phase.textContent = frame.title;
     note.textContent = frame.text + (view.index === 4 && frameFinished()
       ? ' Сукцинат симметричен. Дальше показана одна из двух ориентаций меток.' : '');
     events.innerHTML = (frame.events ?? []).map(event => `<span>${event}</span>`).join('');
-    description.setAttribute('aria-live', sequence && !paused ? 'off' : 'polite');
+    if (nextFrame && !view.previous) {
+      events.insertAdjacentHTML('beforeend', `<span class="motion-up-next">Дальше · ${nextFrame.title}</span>`);
+    }
+    updateControls();
+  }
+
+  function describeTransport() {
+    const {from, to} = view.transport;
+    const name = productName(from);
+    const finished = from === to;
+    enzyme.querySelector('strong').textContent = mode === 'arriving' ? krebsReactions[to].enzyme : krebsReactions[from].enzyme;
+    find('.motion-step').textContent = finished ? 'Первый оборот завершён' :
+      `Переход по кольцу · ${from + 1} → ${to + 1}`;
+    caption.innerHTML = `<strong>${name}</strong><span>→</span><strong>${finished ? 'Итог оборота' : `Реакция ${to + 1}`}</strong>`;
+    phase.textContent = mode === 'arrived' ? 'Готово к следующей реакции' :
+      finished ? 'Обе метки остались в цикле' : 'Продукт движется по кольцу';
+    note.textContent = finished ? 'Обе метки ацетил-КоА теперь в оксалоацетате.' :
+      `${name} становится субстратом следующей реакции. Сравни положение двух цветных атомов до и после перехода.`;
+    events.innerHTML = '';
     updateControls();
   }
 
@@ -239,7 +285,6 @@ function mountKrebs(container, subject) {
     cancelAnimationFrame(request);
     request = 0;
     animation = null;
-    sequence = null;
     paused = false;
   }
 
@@ -248,135 +293,140 @@ function mountKrebs(container, subject) {
     animation.elapsed += animation.last === null ? 0 : time - animation.last;
     animation.last = time;
     const progress = Math.min(1, animation.elapsed / animation.duration);
-    if (animation.field) {
-      view[animation.field] = krebsMix(animation.start, animation.end, progress);
-      canvas.draw();
-    }
+    const {target, field, start, end, finish} = animation;
+    target[field] = krebsMix(start, end, progress);
+    canvas.draw();
     if (progress === 1) {
-      const finish = animation.finish;
       animation = null;
       request = 0;
       finish();
+      updateControls();
     } else {
       request = requestAnimationFrame(tick);
     }
   }
 
-  function animate(field, end, duration, finish) {
-    const time = field && motionPreference.matches ? 1 : duration;
-    animation = {field, end, duration: time, finish, start: view[field], elapsed: 0, last: null};
+  function animate(target, field, end, duration, finish) {
+    animation = {target, field, end, duration: motionPreference.matches ? 1 : duration,
+      finish, start: target[field], elapsed: 0, last: null};
     request = requestAnimationFrame(tick);
     updateControls();
   }
 
-  function changeFrame(index, frame, done) {
+  function changeFrame() {
     view.previous = {index: view.index, frame: view.frame};
-    view.index = index;
-    view.frame = frame;
+    view.frame += 1;
     view.mix = 0;
     describeFrame();
-    animate('mix', 1, 1500, () => {
+    animate(view, 'mix', 1, 3300, () => {
       view.previous = null;
+      describeFrame();
       canvas.draw();
-      done();
-      updateControls();
     });
   }
 
-  function nextInSequence() {
-    if (!sequence) return;
-    if (!frameFinished()) {
-      changeFrame(view.index, view.frame + 1, () => animate(null, 1, 950, nextInSequence));
-    } else if (sequence === 'cycle' && view.index < last) {
-      changeFrame(view.index + 1, 0, () => animate(null, 1, 900, nextInSequence));
-    } else {
-      sequence = null;
-      describeFrame();
-    }
-  }
-
-  function openReaction(index, mode = null) {
+  function openReaction(index, wholeCycle = guided) {
     stopMotion();
+    guided = wholeCycle;
+    mode = 'reaction';
     if (view.zoom === 0) {
       find('.motion-shell').scrollIntoView({block: 'start', behavior: motionPreference.matches ? 'auto' : 'smooth'});
     }
     view.index = index;
     view.frame = 0;
     view.previous = null;
+    view.transport = null;
     view.mix = 1;
-    showControls(true);
     describeFrame();
-    if (view.zoom < 1) {
-      canvas.draw();
-      animate('zoom', 1, 1000, () => {
-        if (mode) {
-          sequence = mode;
-          describeFrame();
-          animate(null, 1, 850, nextInSequence);
-        } else {
-          updateControls();
-        }
-      });
-    } else if (mode) {
-      sequence = mode;
+    canvas.draw();
+    if (view.zoom < 1) animate(view, 'zoom', 1, 1750, () => {});
+    play.focus({preventScroll: true});
+  }
+
+  function beginTransport() {
+    mode = 'transport';
+    view.transport = {from: view.index, to: Math.min(last, view.index + 1), progress: 0};
+    describeTransport();
+    animate(view, 'zoom', 0, 1750, () => {
+      if (view.index === last) {
+        mode = 'complete';
+        describeTransport();
+      } else {
+        animate(view.transport, 'progress', 1, 3400, () => {
+          mode = 'arrived';
+          describeTransport();
+        });
+      }
+    });
+  }
+
+  function zoomToArrival() {
+    view.index = view.transport.to;
+    view.frame = 0;
+    view.previous = null;
+    view.mix = 1;
+    mode = 'arriving';
+    describeTransport();
+    animate(view, 'zoom', 1, 1750, () => {
+      view.transport = null;
+      mode = 'reaction';
       describeFrame();
-      animate(null, 1, 850, nextInSequence);
-    } else {
       canvas.draw();
-    }
-    find('.motion-back').focus({preventScroll: true});
+    });
   }
 
   function showRing() {
     stopMotion();
-    animate('zoom', 0, 780, () => {
-      showControls(false);
+    guided = false;
+    view.transport = null;
+    view.previous = null;
+    view.mix = 1;
+    const restore = () => {
+      mode = 'overview';
       phase.textContent = '';
       note.textContent = defaultNote;
       events.innerHTML = '';
-      description.setAttribute('aria-live', 'polite');
+      updateControls();
+      canvas.draw();
       overview.querySelector('h2').focus({preventScroll: true});
-    });
+    };
+    if (view.zoom > 0) animate(view, 'zoom', 0, 1200, restore);
+    else restore();
   }
 
   for (const button of ringButtons) {
-    button.addEventListener('click', () => openReaction(Number(button.dataset.reaction)));
+    button.addEventListener('click', () => openReaction(Number(button.dataset.reaction), false));
   }
-  find('.motion-first').addEventListener('click', () => openReaction(0, 'reaction'));
-  find('.motion-tour').addEventListener('click', () => openReaction(0, 'cycle'));
+  find('.motion-first').addEventListener('click', () => openReaction(0, false));
+  find('.motion-tour').addEventListener('click', () => openReaction(0, true));
   find('.motion-back').addEventListener('click', showRing);
   previous.addEventListener('click', () => openReaction(view.index - 1));
-  next.addEventListener('click', () => {
-    if (view.zoom === 1 && frameFinished() && !animation) {
-      changeFrame(view.index + 1, 0, () => {});
-    } else {
-      openReaction(view.index + 1);
-    }
-  });
-  nextFrame.addEventListener('click', () => changeFrame(view.index, view.frame + 1, () => {
-    if (nextFrame.disabled || frameFinished()) play.focus({preventScroll: true});
-  }));
+  next.addEventListener('click', () => openReaction(view.index + 1));
   play.addEventListener('click', () => {
-    if (paused) {
-      paused = false;
-      animation.last = null;
-      request = requestAnimationFrame(tick);
-    } else if (sequence && animation) {
-      paused = true;
-      cancelAnimationFrame(request);
-    } else {
-      sequence = 'reaction';
-      if (frameFinished()) {
-        view.frame = 0;
-        view.mix = 1;
-        view.previous = null;
-        canvas.draw();
+    if (animation) {
+      if (paused) {
+        paused = false;
+        animation.last = null;
+        request = requestAnimationFrame(tick);
+      } else {
+        paused = true;
+        cancelAnimationFrame(request);
       }
-      animate(null, 1, 360, nextInSequence);
+      updateControls();
+    } else if (mode === 'arrived') {
+      zoomToArrival();
+    } else if (mode === 'complete') {
+      showRing();
+    } else if (!frameFinished()) {
+      changeFrame();
+    } else if (guided) {
+      beginTransport();
+    } else {
+      openReaction(view.index);
     }
-    describeFrame();
   });
 
+  updateControls();
   return () => {
     stopMotion();
     canvas.destroy();
@@ -387,7 +437,7 @@ const simulations = {
   biochemistry: {
     id: 'krebs-simulation',
     title: 'Цикл Кребса',
-    description: 'Проследи движение атомов и связи, которые рвутся и образуются в каждой реакции.',
+    description: 'Проследи движение атомов, разрыв связей и передачу продукта между реакциями.',
     caption: '8 реакций',
     mount: mountKrebs
   }

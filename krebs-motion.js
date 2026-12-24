@@ -98,19 +98,16 @@ function krebsMotionState(reactionIndex, frameIndex, width, height) {
   const partner = detail.partner ?? frame.partner;
   const mobile = width < 600;
   const mainPosition = {
-    x: width * (partner && !mobile ? .34 : .50),
-    y: height * (partner && mobile ? .43 : .49)
+    x: width * (partner && !mobile ? .29 : .50),
+    y: height * (partner && mobile ? .37 : .49)
   };
   const atomIds = reactionIndex === 7 && frame.molecule === 'oxalo' ? krebsAtomIds.oxaloEnd : krebsAtomIds[frame.molecule];
-  const mainScale = Math.min(mobile ? width * .0029 : width * (partner ? .00195 : .0021), partner ? 1.42 : 1.8);
+  const mainScale = Math.min(mobile ? width * .00233 : width * (partner ? .00145 : .00195), partner ? 1.47 : 1.75);
   const primary = krebsMotionGraph(frame.molecule, atomIds, mainPosition, mainScale,
     {...frame, expand: detail.expand});
-  const names = [{text: krebsStructures[frame.molecule].name, x: mainPosition.x,
-    y: mainPosition.y + Math.max(69, 54 * mainScale) + (detail.expand && mainScale > 1 ? 18 : 0)}];
-
   if (partner) {
-    const center = {x: width * (mobile ? .5 : .76), y: height * (mobile ? .72 : .49)};
-    const sideScale = Math.min(mainScale * (partner === 'acetyl' ? .85 : .68), 1.2);
+    const center = {x: width * (mobile ? .5 : .77), y: height * (mobile ? .69 : .49)};
+    const sideScale = Math.min(mainScale * (partner === 'acetyl' ? .95 : .75), 1.14);
     let ids = krebsAtomIds[partner];
     if (partner === 'water') ids = [`${detail.waterId}-h1`, detail.waterId, `${detail.waterId}-h2`];
     if (partner === 'co2') ids = [`${detail.carbonDioxide}.1`, detail.carbonDioxide, `${detail.carbonDioxide}.2`];
@@ -118,13 +115,12 @@ function krebsMotionState(reactionIndex, frameIndex, width, height) {
       {active: frame.partnerActive, leaving: partner === 'co2' ? [0, 1, 2] : []});
     for (const [key, atom] of secondary.atoms) primary.atoms.set(key, atom);
     for (const [key, bond] of secondary.bonds) primary.bonds.set(key, bond);
-    names.push({text: krebsStructures[partner].name, x: center.x, y: center.y + Math.max(34, 43 * sideScale)});
   }
 
   const transferTargets = {transfer: 'nad', transfer4: 'nad4', transfer6: 'fad', transfer8: 'nad8'};
   const chipPositions = {
-    input: [.24, .24], reagent: [.74, .24], bound: [.50, .28],
-    output: [.77, .87], reagentOut: [.25, .87], transfer: [.60, .70]
+    input: [.21, .22], reagent: [.77, .22], bound: [.50, .23],
+    output: [.75, .85], reagentOut: [.25, .85], transfer: [.58, .69]
   };
   for (const [key, label, lane] of detail.chips ?? []) {
     const [x, y] = chipPositions[lane];
@@ -133,7 +129,7 @@ function krebsMotionState(reactionIndex, frameIndex, width, height) {
       tone: lane === 'input' || lane === 'reagent' || lane === 'bound' ? 'muted' : 'active'
     });
   }
-  return {...primary, names, center: {x: width * .5, y: height * .48}};
+  return {...primary, center: {x: width * .5, y: height * .48}};
 }
 
 function krebsRingLayout(width, height) {
@@ -155,6 +151,32 @@ function krebsMix(from, to, t) {
   return from + (to - from) * t;
 }
 
+function krebsAtomClearance(points, width, height) {
+  const entries = [...points.values()].filter(point => point.alpha > .08);
+  for (let pass = 0; pass < 9; pass++) {
+    for (let a = 0; a < entries.length - 1; a++) {
+      const first = entries[a];
+      for (let b = a + 1; b < entries.length; b++) {
+        const second = entries[b];
+        const dx = second.x - first.x;
+        const dy = second.y - first.y;
+        const overlapX = (first.w + second.w) / 2 + 5 - Math.abs(dx);
+        const overlapY = (first.h + second.h) / 2 + 6 - Math.abs(dy);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        const axis = overlapX < overlapY ? 'x' : 'y';
+        const delta = axis === 'x' ? dx : dy;
+        const shift = (axis === 'x' ? overlapX : overlapY) * .52 * Math.sign(delta || 1);
+        first[axis] -= shift;
+        second[axis] += shift;
+      }
+    }
+    for (const point of entries) {
+      point.x = Math.max(point.w / 2 + 8, Math.min(width - point.w / 2 - 8, point.x));
+      point.y = Math.max(point.h / 2 + 36, Math.min(height - point.h / 2 - 22, point.y));
+    }
+  }
+}
+
 function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
   const context = canvas.getContext('2d');
   let width = 0;
@@ -168,15 +190,18 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
     if (length < 1) return;
     const ux = dx / length;
     const uy = dy / length;
-    const gap = Math.min(length * .39, dashed ? 9 : 5);
+    const clearance = atom => Math.min(length * .44,
+      Math.min(atom.w / (2 * Math.abs(ux) || 1e-6), atom.h / (2 * Math.abs(uy) || 1e-6)) + 2);
+    const startGap = clearance(from);
+    const endGap = clearance(to);
     context.save();
     context.globalAlpha = opacity;
     context.strokeStyle = color;
     context.lineWidth = weight;
     if (dashed) context.setLineDash([5, 6]);
     context.beginPath();
-    context.moveTo(from.x + ux * gap, from.y + uy * gap);
-    context.lineTo(to.x - ux * gap, to.y - uy * gap);
+    context.moveTo(from.x + ux * startGap, from.y + uy * startGap);
+    context.lineTo(to.x - ux * endGap, to.y - uy * endGap);
     context.stroke();
     context.restore();
   }
@@ -223,9 +248,24 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
   }
 
   function atomPosition(a, b, oldState, newState, t) {
-    const from = a ?? oldState.atoms.get(b.key.split('.')[0]) ?? oldState.center;
-    const to = b ?? newState.atoms.get(a.key.split('.')[0]) ?? newState.center;
-    return {x: krebsMix(from.x, to.x, t), y: krebsMix(from.y, to.y, t)};
+    const from = a ?? (b.chip ? {x: b.x - 52, y: b.y - 20} :
+      oldState.atoms.get(b.key.split('.')[0]) ?? oldState.center);
+    const to = b ?? (a.chip ? {x: a.x + 52, y: a.y + 20} :
+      newState.atoms.get(a.key.split('.')[0]) ?? newState.center);
+    const bend = Math.min(42, Math.abs(to.x - from.x) * .17) * Math.sin(Math.PI * t);
+    return {
+      x: krebsMix(from.x, to.x, t),
+      y: krebsMix(from.y, to.y, t) + bend * (b?.tone === 'leaving' ? 1 : -.85)
+    };
+  }
+
+  function box(atom, size) {
+    context.font = atom.chip ? '650 13px system-ui' : `700 ${size}px system-ui`;
+    const tracer = atom.key === 'A' || atom.key === 'B';
+    return {
+      w: context.measureText(atom.label).width + (atom.chip ? 22 : tracer ? 12 : 4),
+      h: atom.chip ? 26 : size * (tracer ? 1.50 : 1)
+    };
   }
 
   function paintAtom(atom, point, size, alpha) {
@@ -264,8 +304,17 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
     if (opacity <= 0) return;
     context.save();
     context.globalAlpha = opacity;
+    const size = krebsMix(from.size, to.size, t);
     const atomKeys = new Set([...from.atoms.keys(), ...to.atoms.keys()]);
-    const position = new Map([...atomKeys].map(key => [key, atomPosition(from.atoms.get(key), to.atoms.get(key), from, to, t)]));
+    const position = new Map([...atomKeys].map(key => {
+      const a = from.atoms.get(key);
+      const b = to.atoms.get(key);
+      const atom = (t < .5 ? a : b) ?? a ?? b;
+      const shape = box(atom, size);
+      const alpha = atom.transfer ? 0 : a && b ? 1 : a ? Math.max(0, 1 - t * 1.55) : Math.max(0, (t - .23) / .77);
+      return [key, {...atomPosition(a, b, from, to, t), ...shape, atom, alpha}];
+    }));
+    krebsAtomClearance(position, width, height);
     for (const key of new Set([...from.bonds.keys(), ...to.bonds.keys()])) {
       const old = from.bonds.get(key);
       const next = to.bonds.get(key);
@@ -277,7 +326,7 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
         const was = (old?.order ?? 0) > lane;
         const is = (next?.order ?? 0) > lane;
         const offset = lane === 0 ? 0 : 4;
-        const move = p => ({x: p.x + Math.sin(angle) * offset, y: p.y - Math.cos(angle) * offset});
+        const move = p => ({...p, x: p.x + Math.sin(angle) * offset, y: p.y - Math.cos(angle) * offset});
         const breaking = was && !is;
         const forming = is && !was;
         const alpha = breaking ? Math.max(0, 1 - t * 1.65) : forming ? Math.min(1, Math.max(0, (t - .18) * 1.38)) : 1;
@@ -285,38 +334,90 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
         strokeLine(move(a), move(b), color, breaking || forming ? 2.7 : 1.6, opacity * alpha, breaking && t > .12);
       }
     }
-    const size = krebsMix(from.size, to.size, t);
-    for (const key of atomKeys) {
+    for (const [key, point] of position) {
       const a = from.atoms.get(key);
       const b = to.atoms.get(key);
-      if (a?.transfer || b?.transfer) {
-        if (!a && b && t > 0 && t < 1) {
-          const destination = position.get(b.transfer);
-          const origin = from.center;
-          const point = {
-            x: krebsMix(origin.x, destination.x, t),
-            y: krebsMix(origin.y, destination.y, t) - Math.sin(Math.PI * t) * 32
-          };
-          paintAtom(b, point, size, Math.sin(Math.PI * t));
-        }
-      } else if (a && b) {
-        paintAtom(t < .5 ? a : b, position.get(key), size, 1);
+      if (point.atom.transfer && !a && b && t > 0 && t < 1) {
+        const destination = position.get(point.atom.transfer);
+        const origin = from.center;
+        paintAtom(b, {
+          x: krebsMix(origin.x, destination.x, t),
+          y: krebsMix(origin.y, destination.y, t) - Math.sin(Math.PI * t) * 56
+        }, size, Math.sin(Math.PI * t));
       } else {
-        paintAtom(a ?? b, position.get(key), size, a ? 1 - t : t);
+        paintAtom(point.atom, point, size, point.alpha);
       }
     }
-    const names = t < .5 ? from.names : to.names;
-    context.globalAlpha = opacity * (from === to ? 1 : Math.abs(1 - t * 2));
-    context.fillStyle = krebsPalette.muted;
-    context.textAlign = 'center';
-    context.font = '650 13px system-ui';
-    names.forEach(({text, x, y}) => context.fillText(text, x, y));
     context.restore();
+  }
+
+  function traveler(transport, zoom) {
+    const {cx, cy, radius, points} = krebsRingLayout(width, height);
+    const from = points[transport.from];
+    const travel = krebsEase(transport.progress);
+    const delta = transport.to === transport.from ? 0 : Math.PI / 4;
+    const angle = from.angle + delta * travel;
+    const orbit = radius * .59;
+    const x = cx + Math.cos(angle) * orbit;
+    const y = cy + Math.sin(angle) * orbit;
+    const position = {
+      x: krebsMix(x, width * .50, zoom),
+      y: krebsMix(y, height * .48, zoom)
+    };
+    const source = krebsReactions[transport.from];
+    const id = source.product;
+    const ids = transport.from === 7 ? krebsAtomIds.oxaloEnd : krebsAtomIds[id];
+    const scale = krebsMix(width < 550 ? .26 : .40, width < 550 ? .78 : 1.18, zoom);
+    const graph = krebsMotionGraph(id, ids, position, scale);
+    const capsuleWidth = 290 * scale + 24;
+    const capsuleHeight = 104 * scale + 27;
+    const opacity = Math.min(1, (1 - zoom) * 2.8);
+    if (opacity <= 0) return;
+
+    context.save();
+    context.globalAlpha = opacity;
+    if (travel > 0 && delta) {
+      context.beginPath();
+      context.arc(cx, cy, orbit, from.angle, angle);
+      context.strokeStyle = '#66e7c7';
+      context.lineWidth = 2;
+      context.setLineDash([3, 5]);
+      context.stroke();
+      context.setLineDash([]);
+    }
+    context.shadowBlur = 20;
+    context.shadowColor = '#66e7c744';
+    context.fillStyle = '#172d3a';
+    context.strokeStyle = '#65a79b';
+    context.beginPath();
+    context.roundRect(position.x - capsuleWidth / 2, position.y - capsuleHeight / 2,
+      capsuleWidth, capsuleHeight, 12);
+    context.fill();
+    context.stroke();
+    context.restore();
+    for (const bond of graph.bonds.values()) {
+      const first = graph.atoms.get(bond.first);
+      const second = graph.atoms.get(bond.second);
+      const miniSize = width < 550 && zoom < .3 ? 8 : Math.max(10, scale * 17);
+      const a = {...first, ...box(first, miniSize)};
+      const b = {...second, ...box(second, miniSize)};
+      strokeLine(a, b, krebsPalette.bond, 1.15, opacity);
+      if (bond.order > 1) {
+        const direction = Math.atan2(b.y - a.y, b.x - a.x);
+        const parallel = point => ({...point, x: point.x + Math.sin(direction) * 2.8,
+          y: point.y - Math.cos(direction) * 2.8});
+        strokeLine(parallel(a), parallel(b), krebsPalette.bond, 1, opacity);
+      }
+    }
+    const size = width < 550 && zoom < .3 ? 8 : Math.max(10, scale * 17);
+    for (const atom of graph.atoms.values()) {
+      paintAtom(atom, atom, size, opacity);
+    }
   }
 
   function draw() {
     if (!width || !height) return;
-    const {index, frame, zoom, mix, previous} = getView();
+    const {index, frame, zoom, mix, previous, transport} = getView();
     context.clearRect(0, 0, width, height);
     context.fillStyle = krebsPalette.background;
     context.fillRect(0, 0, width, height);
@@ -330,7 +431,8 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
       for (let y = 16; y < height; y += 22) context.fillRect(x, y, 1, 1);
     }
     const easedZoom = krebsEase(zoom);
-    ring(easedZoom, index);
+    ring(easedZoom, transport?.progress > .55 ? transport.to : index);
+    if (transport) traveler(transport, easedZoom);
     if (zoom > .44) {
       const to = krebsMotionState(index, frame, width, height);
       const from = previous ? krebsMotionState(previous.index, previous.frame, width, height) : to;
@@ -339,7 +441,8 @@ function createKrebsCanvas(canvas, ringButtons, getView, getStyles) {
       const offset = (1 - easedZoom) * .68;
       context.save();
       context.translate((target.x - cx) * offset, (target.y - cy) * offset);
-      paintStates(from, to, krebsEase(mix), Math.min(1, (zoom - .44) * 1.8));
+      const opacity = transport ? Math.max(0, (zoom - .62) / .38) : Math.min(1, (zoom - .44) * 1.8);
+      paintStates(from, to, krebsEase(mix), opacity);
       context.restore();
     }
     getStyles(easedZoom);

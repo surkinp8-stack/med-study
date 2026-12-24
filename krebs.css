@@ -93,10 +93,28 @@
 
 .cycle-actions :disabled { opacity: .46; cursor: default; }
 
+.motion-caption {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 11px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 35px;
+  font-size: 13px;
+}
+
+.motion-caption span { color: var(--accent); }
+.motion-events span.motion-up-next { color: var(--muted); }
+
 .motion-stage {
   position: relative;
   margin-top: 10px;
-  height: clamp(375px, calc(100svh - 148px), 540px);
+  height: clamp(347px, calc(100svh - 195px), 510px);
   overflow: hidden;
   border-radius: 15px;
   color: #edf6f6;
@@ -184,7 +202,18 @@
   transition: background .2s, border-color .2s;
 }
 
-.motion-node:first-child { border-color: #69c5b6; }
+.motion-node.is-current { border-color: #77dbc8; background: #20404a; }
+.motion-node.is-passed { border-color: #567d78; }
+
+.motion-ring[data-transport=true] .motion-node {
+  min-height: 36px;
+  width: 42px;
+  border-radius: 50%;
+}
+
+.motion-ring[data-transport=true] .motion-node strong { display: none; }
+.motion-ring[data-transport=true] .motion-node span { font-size: 13px; }
+.motion-ring[data-transport=true] .motion-node.is-current span { color: #fff; }
 .motion-node:hover { background: #1d4149; border-color: #69c5b6; }
 .motion-node:focus-visible { outline-color: #66e7c7; }
 
@@ -352,7 +381,7 @@
 @media (max-width: 600px) {
   #tests, #simulation { padding-top: 24px; }
   #tests .grid { grid-template-columns: minmax(0, 1fr); }
-  .motion-stage { height: clamp(370px, calc(100svh - 152px), 425px); }
+  .motion-stage { height: clamp(350px, calc(100svh - 182px), 430px); }
   .motion-key { font-size: 10px; }
   .motion-reaction-tools .cycle-actions > * {
     font-size: 12px;
