@@ -10,7 +10,9 @@ const theoryLessons = {
     metabolismLesson,
     heartLesson,
     ecgLesson,
-    cardiacRegulationLesson
+    cardiacRegulationLesson,
+    hemodynamicsLesson,
+    vascularToneLesson
   ]
 };
 
@@ -57,6 +59,38 @@ const muscleGraphAxes = {
 };
 
 const theoryGraphs = {
+  pressureDrop: {
+    xMax: 6, yRange: [0, 115],
+    yLabel: 'Среднее давление, мм рт. ст.', xLabel: 'По ходу крови →',
+    guides: [100, 60, 30, 10].map(value => ({value, label: String(value)})),
+    curve: [[0, 100], [1, 96], [2, 85], [2.4, 65], [3, 32], [4, 14], [5, 7], [6, 2]],
+    markers: [[0, 100, 'Аорта'], [2, 85, 'Артериолы'], [3, 32, 'Капилляры'], [5, 7, 'Вены']]
+  },
+  flowVelocity: {
+    xMax: 6, yRange: [0, 40],
+    yLabel: 'Линейная скорость, см/с', xLabel: 'По ходу крови →',
+    guides: [30, 20, 10].map(value => ({value, label: String(value)})),
+    curve: [[0, 30], [1, 18], [2, 1], [3, 0.03], [4, 0.3], [5, 6], [6, 18]],
+    markers: [[0, 30, 'Аорта'], [3, 0.03, 'Капилляры'], [5, 6, 'Вены']]
+  },
+  arterialPulse: {
+    xMax: 8, yRange: [70, 135],
+    yLabel: 'Давление в аорте, мм рт. ст.', xLabel: 'Один цикл →',
+    guides: [120, 100, 80].map(value => ({value, label: String(value)})),
+    curve: [[0, 80], [0.4, 88], [0.85, 111], [1.2, 119], [1.5, 120],
+      [2, 118], [2.7, 111], [3.1, 107], [3.35, 101], [3.55, 104],
+      [3.85, 105], [4.3, 102], [5.5, 92], [6.8, 85], [8, 80]],
+    markers: [[0.55, 96, '1'], [1.5, 120, '2'], [3.35, 101, '3', 28], [3.85, 105, '4'], [5.5, 92, '5']]
+  },
+  jugularPulse: {
+    xMax: 8, yRange: [0, 10],
+    yLabel: 'Яремная пульсация, усл. ед.', xLabel: 'Один цикл →',
+    guides: [],
+    curve: [[0, 4], [0.4, 5], [0.9, 8], [1.15, 7], [1.6, 5], [2, 6],
+      [2.3, 5.2], [3.1, 1.6], [3.55, 1.9], [4.6, 4.7], [5.2, 7],
+      [5.45, 6.5], [6.2, 2], [6.6, 2.4], [7.4, 3.5], [8, 4]],
+    markers: [[0.9, 8, 'a'], [2, 6, 'c'], [3.1, 1.6, 'x'], [5.2, 7, 'v'], [6.2, 2, 'y']]
+  },
   ventricularVolume: {
     xMax: 0.8,
     yRange: [30, 140],
@@ -294,7 +328,7 @@ function drawTheoryGraphs(container) {
       stroke(graph.comparison.map(([time, value]) => [x(time), y(value)]), ink, 3, [8, 7]);
     }
     stroke(graph.curve.map(([time, value]) => [x(time), y(value)]), accent, 5);
-    for (const [time, value, label] of graph.markers) {
+    for (const [time, value, label, labelOffsetY = -9] of graph.markers) {
       const px = x(time);
       const py = y(value);
       pen.beginPath();
@@ -303,7 +337,7 @@ function drawTheoryGraphs(container) {
       pen.fill();
       if (label) {
         pen.textAlign = 'left';
-        pen.fillText(label, px + 11, py - 9);
+        pen.fillText(label, px + 11, py + labelOffsetY);
       }
     }
   }
