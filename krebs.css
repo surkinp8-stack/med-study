@@ -8,13 +8,8 @@
   margin: 0 0 12px;
 }
 
-#tests .grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-#tests .placeholder p {
-  margin: 0;
-}
+#tests .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#tests .placeholder p { margin: 0; }
 
 .material-type {
   display: block;
@@ -25,270 +20,412 @@
   font-weight: 750;
 }
 
-.simulation-card {
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-}
+.simulation-card { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 
 #simulation {
+  --reaction-active: #247364;
+  --reaction-leaving: #a74720;
   padding-top: 34px;
   min-width: 0;
 }
 
-.cycle-heading {
+:root[data-theme=dark] #simulation {
+  --reaction-active: #8be0ca;
+  --reaction-leaving: #ffba90;
+}
+
+.cycle-heading, .cycle-section-head, .cycle-yield {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px 24px;
-  margin-bottom: 22px;
 }
 
-.cycle-heading p, .cycle-board p, .cycle-yield p {
-  margin: 4px 0 0;
-}
+.cycle-heading { margin-bottom: 22px; }
+.cycle-heading p, .cycle-section-head p, .cycle-yield p { margin: 4px 0 0; }
 
-.cycle-lab {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 14px;
-}
-
-.cycle-board, .cycle-reaction, .cycle-yield {
-  min-width: 0;
-  padding: clamp(16px, 3vw, 26px);
+.cycle-overview, .cycle-lab, .cycle-yield {
   border: 1px solid var(--line);
+  padding: clamp(14px, 3vw, 25px);
   border-radius: 22px;
   background: var(--surface);
 }
 
-.cycle-board {
+.cycle-overview {
   background:
-    radial-gradient(ellipse at 50% 47%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%),
+    radial-gradient(ellipse at 50% 95%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 68%),
     var(--surface);
 }
 
-.cycle-board h2, .cycle-yield h2 {
-  font-size: 20px;
+.cycle-section-head > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.cycle-board p, .cycle-yield p {
+.cycle-section-head p, .cycle-yield p, .cycle-overview-note {
   font-size: 14px;
 }
 
-.cycle-wheel {
-  --angle: calc(var(--current-step, 0) * 45deg);
-  position: relative;
-  width: min(100%, 338px);
-  aspect-ratio: 1;
-  container-type: inline-size;
-  margin: 8px auto;
-}
-
-.cycle-ring, .cycle-orbit {
-  position: absolute;
-  inset: 12%;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.cycle-ring {
-  border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.cycle-ring::after {
-  content: '';
-  position: absolute;
-  inset: 12%;
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
-  border-radius: inherit;
-}
-
-.cycle-orbit {
-  transform: rotate(var(--angle));
-  transition: transform 650ms cubic-bezier(.2, .7, .3, 1);
-}
-
-.cycle-orbit span {
-  position: absolute;
-  top: -27px;
-  left: 50%;
-  width: 54px;
-  height: 54px;
-  transform: translateX(-50%);
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.cycle-node {
-  --node-angle: calc(var(--step) * 45deg);
-  position: absolute;
-  z-index: 1;
-  left: calc(50% - 22px);
-  top: calc(50% - 22px);
-  width: 44px;
-  height: 44px;
-  transform: rotate(var(--node-angle)) translateY(-38cqw) rotate(calc(-1 * var(--node-angle)));
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 750;
-}
-
-.cycle-node:hover {
-  border-color: var(--accent);
-}
-
-.cycle-node[aria-pressed=true] {
-  border-color: #256b60;
-  background: #256b60;
-  color: #fff;
-}
-
-.cycle-core {
-  position: absolute;
-  inset: 26% 17%;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  pointer-events: none;
-}
-
-.cycle-molecule, .reaction-content {
-  animation: reaction-enter 360ms ease-out both;
-}
-
-.cycle-molecule strong {
-  display: block;
-  margin: 8px 0 2px;
-  font-size: clamp(17px, 5cqw, 22px);
-  line-height: 1.15;
-  letter-spacing: -.025em;
-}
-
-.cycle-molecule > span {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.cycle-carbons {
+.cycle-actions {
   display: flex;
-  gap: 5px;
-  justify-content: center;
-}
-
-.cycle-carbons span {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.cycle-controls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.cycle-controls .secondary-button {
-  min-width: 44px;
-  padding-inline: 8px;
-}
-
-.cycle-controls .primary-button {
-  min-width: 152px;
-}
-
-.cycle-controls :disabled {
-  opacity: .43;
+.cycle-actions :disabled {
+  opacity: .46;
   cursor: default;
 }
 
-.cycle-board.is-playing .cycle-orbit span {
-  animation: orbit-pulse 1.6s ease-out infinite;
+.cycle-map {
+  --map-gap: 22px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--map-gap);
+  margin: 20px 0 0;
 }
 
-.cycle-reaction {
-  display: flex;
-  align-items: center;
-  min-height: 380px;
-}
-
-.reaction-content {
-  width: 100%;
-}
-
-.reaction-top {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.reaction-number {
-  padding: 3px 8px;
+.cycle-map-card {
+  --formula-surface: var(--surface);
+  min-width: 0;
+  position: relative;
+  padding: 10px 8px 6px;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  white-space: nowrap;
+  border-radius: 13px;
+  background: var(--formula-surface);
+  color: var(--text);
+  text-align: left;
+}
+
+.cycle-map-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.cycle-map-label {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding-inline: 5px;
+  overflow-wrap: anywhere;
+}
+
+.cycle-map-label span {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
 
-.cycle-reaction h2 {
-  margin-top: 10px;
-  font-size: clamp(26px, 4vw, 38px);
-  overflow-wrap: anywhere;
+.cycle-map-label strong { font-size: clamp(12px, 1.7vw, 16px); }
+.cycle-overview-note { margin: 12px 0 0; }
+
+@media (min-width: 830px) {
+  .cycle-map-card:nth-child(5) { grid-row: 2; grid-column: 4; }
+  .cycle-map-card:nth-child(6) { grid-row: 2; grid-column: 3; }
+  .cycle-map-card:nth-child(7) { grid-row: 2; grid-column: 2; }
+  .cycle-map-card:nth-child(8) { grid-row: 2; grid-column: 1; }
+
+  .cycle-map-card::after {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    color: var(--accent);
+    width: var(--map-gap);
+    text-align: center;
+    font-weight: 750;
+    pointer-events: none;
+  }
+
+  .cycle-map-card:nth-child(-n+3)::after {
+    content: '→';
+    left: 100%;
+    transform: translateY(-50%);
+  }
+
+  .cycle-map-card:nth-child(n+5):nth-child(-n+7)::after {
+    content: '←';
+    right: 100%;
+    transform: translateY(-50%);
+  }
+
+  .cycle-map-card:nth-child(4)::after, .cycle-map-card:nth-child(8)::after {
+    top: auto;
+    left: calc(50% - var(--map-gap) / 2);
+  }
+
+  .cycle-map-card:nth-child(4)::after { content: '↓'; top: 100%; }
+  .cycle-map-card:nth-child(8)::after { content: '↑'; bottom: 100%; }
 }
 
-.reaction-enzyme {
-  margin: 2px 0 16px;
-  overflow-wrap: anywhere;
-}
-
-.reaction-equation {
-  padding: 12px 15px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: var(--bg);
-}
-
-.reaction-equation div span {
+.chem-graph {
   display: block;
-  color: var(--muted);
-  font-size: 12px;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 300 / 130;
+  container-type: inline-size;
 }
 
-.reaction-equation strong {
-  display: block;
-  overflow-wrap: anywhere;
+.chem-atom, .chem-bond {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
 }
 
-.reaction-arrow {
-  display: block;
+.chem-atom {
+  transform: translate(-50%, -50%);
+  padding: 0 .11em;
+  border-radius: 4px;
+  background: var(--formula-surface, var(--surface));
+  font-family: system-ui, sans-serif;
+  font-size: clamp(9px, 6cqw, 23px);
+  font-weight: 720;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.chem-bond {
+  width: var(--length);
+  height: 0;
+  border-top: 1px solid currentColor;
+  transform-origin: left center;
+  transform: rotate(var(--angle));
+}
+
+.chem-bond.double {
+  height: 5px;
+  margin-top: -2px;
+  border-bottom: 1px solid currentColor;
+}
+
+.chem-atom.active, .chem-bond.active, .cycle-event.active { color: var(--reaction-active); }
+.chem-atom.leaving, .chem-bond.leaving, .cycle-event.leaving { color: var(--reaction-leaving); }
+
+.chem-atom.active, .chem-atom.leaving {
+  box-shadow: 0 0 0 .16em color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.cycle-lab { animation: cycle-zoom-in 360ms ease-out both; }
+
+.cycle-overview-link {
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
   color: var(--accent);
 }
 
-.reaction-note {
-  margin-bottom: 0;
+.cycle-step {
+  color: var(--accent);
+  font-weight: 700;
 }
 
-.cycle-yield {
+.cycle-enzyme {
+  margin-top: 4px;
+  font-size: clamp(22px, 3.2vw, 34px);
+  line-height: 1.1;
+}
+
+.cycle-zoom {
+  --formula-surface: var(--surface);
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(10px, 2.5vw, 20px);
+  background: var(--bg);
+}
+
+.cycle-frame-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: 7px 12px;
+}
+
+.cycle-frame-next {
+  min-height: 38px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.cycle-frame-next:disabled {
+  opacity: .46;
+  cursor: default;
+}
+
+.cycle-reaction-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cycle-reaction-tabs button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.cycle-reaction-tabs button[aria-pressed=true] {
+  color: white;
+  border-color: #256b60;
+  background: #256b60;
+}
+
+.cycle-scene {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--text);
+}
+
+.cycle-phase {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cycle-phase span {
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cycle-molecules {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(4px, 2vw, 18px);
+}
+
+.cycle-molecule-panel {
+  display: grid;
+  flex: 1 1 0;
+  max-width: 520px;
+  min-width: 0;
+  gap: 5px;
+  padding: 3px 10px 10px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--formula-surface);
+  text-align: center;
+  animation: cycle-zoom-in 430ms ease-out both;
+}
+
+.cycle-molecule-panel strong {
+  overflow-wrap: anywhere;
+  font-size: clamp(12px, 2vw, 16px);
+}
+
+.cycle-molecules.is-product .cycle-molecule-panel:first-child {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.cycle-molecule-panel.is-detached {
+  animation: cycle-detach 650ms ease-out both;
+  border-color: color-mix(in srgb, var(--reaction-leaving) 55%, var(--line));
+}
+
+.cycle-molecule-plus, .cycle-redox-arrow {
+  color: var(--accent);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.cycle-events, .cycle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.cycle-events:empty { display: none; }
+
+.cycle-event {
+  border-radius: 8px;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  animation: cycle-zoom-in 430ms 90ms ease-out both;
+}
+
+.cycle-redox {
+  display: grid;
+  align-items: center;
+  gap: 5px 15px;
+  grid-template-columns: minmax(130px, .7fr) minmax(0, 1.3fr);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--formula-surface);
+  padding: 8px 11px;
+}
+
+.cycle-redox-label span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cycle-redox-graphs {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.cycle-redox-graphs div {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 205px;
+}
+
+.cycle-redox-graphs .chem-atom { font-size: clamp(8px, 5cqw, 13px); }
+
+.cycle-explanation {
+  margin: 12px 0;
+  max-width: 74ch;
+}
+
+.cycle-legend {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cycle-legend i {
+  display: inline-block;
+  margin-right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--reaction-active);
+}
+
+.cycle-legend span:nth-child(2) i { background: var(--reaction-leaving); }
+
+.cycle-yield {
+  align-items: center;
   margin-top: 14px;
 }
 
 .cycle-yield dl {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  flex: 1 1 350px;
+  flex: 1 1 300px;
   max-width: 560px;
   gap: 7px;
   margin: 0;
@@ -301,43 +438,43 @@
   text-align: center;
 }
 
-.cycle-yield dt {
-  color: var(--muted);
-  font-size: 12px;
-}
+.cycle-yield dt { color: var(--muted); font-size: 12px; }
 
 .cycle-yield dd {
   margin: 0;
   color: var(--accent);
   font-size: 23px;
   font-weight: 750;
-  font-variant-numeric: tabular-nums;
 }
 
-.cycle-source {
-  font-size: 13px;
+.cycle-source, .cycle-reference { font-size: 13px; }
+.cycle-reference { margin-top: 15px; }
+.cycle-reference summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+.cycle-reference ul { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-left: 18px; }
+.cycle-reference a { color: var(--accent); text-decoration: underline; }
+
+@keyframes cycle-zoom-in {
+  from { opacity: .25; transform: scale(.965) translateY(5px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-@keyframes reaction-enter {
-  from { opacity: .38; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes cycle-detach {
+  from { opacity: .12; transform: translateX(-22px) scale(.8); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
-@keyframes orbit-pulse {
-  0% { opacity: .85; transform: translateX(-50%) scale(1); }
-  100% { opacity: .12; transform: translateX(-50%) scale(1.28); }
-}
-
-@media (max-width: 750px) {
-  .cycle-lab { grid-template-columns: minmax(0, 1fr); }
-  .cycle-reaction { min-height: 0; align-items: flex-start; }
+@media (max-width: 829px) {
+  .cycle-map { --map-gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 560px) {
   #tests, #simulation { padding-top: 24px; }
   #tests .grid { grid-template-columns: minmax(0, 1fr); }
+  .cycle-redox { grid-template-columns: minmax(0, 1fr); }
+  .cycle-actions > * { flex: 1 0 auto; }
+  .cycle-molecule-panel { padding-inline: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cycle-molecule, .reaction-content, .cycle-board.is-playing .cycle-orbit span { animation: none; }
+  .cycle-lab, .cycle-molecule-panel, .cycle-event, .cycle-molecule-panel.is-detached { animation: none; }
 }
