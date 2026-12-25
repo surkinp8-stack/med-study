@@ -608,7 +608,7 @@ const bioTopics = [
   const [a,b=a]=part.split('–').map(Number);
   return Array.from({length:b-a+1},(_,j)=>a+j);
 })}));
-const bioLesson = {id:'exam',title:'Экзамен по биохимии',description:'16 тем · 120 вопросов. Готовы темы 1–5 · 38 ответов со схемами.'};
+const bioLesson = {id:'exam',title:'Экзамен по биохимии',description:'16 тем · 120 вопросов. Готовы темы 1–6 · 50 ответов со схемами.'};
 const bioBase = '#biochemistry/theory/';
 const bioNumbers = bioQuestions.map((_,i)=>i+1);
 const bioFlags = new Set();
@@ -643,7 +643,7 @@ function renderBio(page) {
       }).join('')}</details>
       <div class="bio-nav"><button data-flag="done${n}">Изучено</button>
       ${neighbors.filter(i=>bioAnswers[i]).map(i=>link('q'+i,i<n?'← № '+i:'№ '+i+' →')).join('')}</div></article>${nav}`;
-    if ([23,24,26,27,28,29,30,31,32,33].includes(n)) {
+    if ([23,24].includes(n) || (n>=26 && n<=45)) {
       const body=$('bio-body');
       const menu=document.createElement('details');
       menu.className='vit-index';
