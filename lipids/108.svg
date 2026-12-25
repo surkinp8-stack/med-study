@@ -1,0 +1,36 @@
+<svg version='1.1' baseProfile='full'
+              xmlns='http://www.w3.org/2000/svg'
+                      xmlns:rdkit='http://www.rdkit.org/xml'
+                      xmlns:xlink='http://www.w3.org/1999/xlink'
+                  xml:space='preserve'
+width='920px' height='764px' viewBox='0 0 920 764'>
+<!-- END OF HEADER -->
+<rect style='opacity:1.0;fill:#FFFFFF;stroke:none' width='920.0' height='764.0' x='0.0' y='0.0'> </rect>
+<path d='M 406.7,156.4 L 513.1,156.4 L 513.1,526.0 L 406.7,526.0 Z' style='fill:#8EE8C9;fill-rule:evenodd;fill-opacity:1;stroke:#8EE8C9;stroke-width:0.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-opacity:1;' />
+<ellipse cx='459.9' cy='526.0' rx='103.5' ry='103.5'  style='fill:#8EE8C9;fill-rule:evenodd;stroke:#8EE8C9;stroke-width:1.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<ellipse cx='459.9' cy='156.7' rx='103.5' ry='103.5'  style='fill:#8EE8C9;fill-rule:evenodd;stroke:#8EE8C9;stroke-width:1.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 139.9,710.7 L 459.9,526.0' style='fill:none;fill-rule:evenodd;stroke:#13263A;stroke-width:2.7px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 487.6,542.0 L 487.6,187.1' style='fill:none;fill-rule:evenodd;stroke:#13263A;stroke-width:2.7px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 432.2,542.0 L 432.2,187.1' style='fill:none;fill-rule:evenodd;stroke:#13263A;stroke-width:2.7px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 459.9,526.0 L 779.9,710.7' style='fill:none;fill-rule:evenodd;stroke:#13263A;stroke-width:2.7px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 443.9,535.2 L 459.9,526.0 L 475.9,535.2' style='fill:none;stroke:#13263A;stroke-width:2.7px;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-opacity:1;' />
+<path d='M 443.6 156.5
+Q 443.6 148.0, 447.8 143.3
+Q 452.0 138.5, 459.9 138.5
+Q 467.8 138.5, 471.9 143.3
+Q 476.1 148.0, 476.1 156.5
+Q 476.1 165.1, 471.9 170.0
+Q 467.6 174.9, 459.9 174.9
+Q 452.1 174.9, 447.8 170.0
+Q 443.6 165.2, 443.6 156.5
+M 459.9 170.9
+Q 465.3 170.9, 468.2 167.3
+Q 471.1 163.6, 471.1 156.5
+Q 471.1 149.6, 468.2 146.1
+Q 465.3 142.5, 459.9 142.5
+Q 454.5 142.5, 451.5 146.0
+Q 448.6 149.5, 448.6 156.5
+Q 448.6 163.7, 451.5 167.3
+Q 454.5 170.9, 459.9 170.9
+' fill='#13263A'/>
+</svg>
