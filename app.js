@@ -106,6 +106,7 @@ function route(event) {
   const showTests = Boolean(subject && sectionId === 'tests' && !testId);
   const lesson = sectionId === 'theory' && !rest.length
     ? theoryLessons[subject?.id]?.find(item => item.id === testId)
+      ?? (subject?.id === 'biochemistry' && testId ? bioPage(testId) : undefined)
     : undefined;
   const showTheory = Boolean(lesson);
   const topicId = sectionId === 'tests' ? testId : !testId ? sectionId : undefined;

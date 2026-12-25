@@ -1,4 +1,5 @@
 const theoryLessons = {
+  biochemistry: [bioLesson],
   microbiology: microbiologyLessons,
   physiology: [
     excitableTissuesLesson,
@@ -18,6 +19,7 @@ const theoryLessons = {
 };
 
 function renderTheory(subject, lesson) {
+  if (subject.id === 'biochemistry') return renderBio(lesson);
   const testUrl = `#${subject.id}/tests/${lesson.id}`;
   theory.innerHTML = `
     <a class="back" href="#${subject.id}">← ${subject.name}</a>
