@@ -608,7 +608,7 @@ const bioTopics = [
   const [a,b=a]=part.split('–').map(Number);
   return Array.from({length:b-a+1},(_,j)=>a+j);
 })}));
-const bioLesson = {id:'exam',title:'Экзамен по биохимии',description:'16 тем · 120 вопросов. Готовы темы 1–3 · 28 ответов со схемами.'};
+const bioLesson = {id:'exam',title:'Экзамен по биохимии',description:'16 тем · 120 вопросов. Готовы темы 1–4 · 31 ответов со схемами.'};
 const bioBase = '#biochemistry/theory/';
 const bioNumbers = bioQuestions.map((_,i)=>i+1);
 const bioFlags = new Set();
@@ -643,6 +643,25 @@ function renderBio(page) {
       }).join('')}</details>
       <div class="bio-nav"><button data-flag="done${n}">Изучено</button>
       ${neighbors.filter(i=>bioAnswers[i]).map(i=>link('q'+i,i<n?'← № '+i:'№ '+i+' →')).join('')}</div></article>${nav}`;
+    if ([23,24,31].includes(n)) {
+      const body=$('bio-body');
+      const menu=document.createElement('details');
+      menu.className='vit-index';
+      menu.innerHTML='<summary>Перейти к разделу ответа</summary>';
+      for(const heading of body.querySelectorAll('h3')){
+        const jump=document.createElement('button');
+        jump.type='button';
+        jump.textContent=heading.textContent;
+        jump.onclick=()=>{
+          menu.open=false;
+          heading.tabIndex=-1;
+          heading.focus({preventScroll:true});
+          heading.scrollIntoView();
+        };
+        menu.append(jump);
+      }
+      body.prepend(menu);
+    }
     $('bio-short').onclick=function(){
       const short=$('bio-body').hidden=!$('bio-body').hidden;
       this.textContent=short?'Полный ответ':'Быстрое повторение';
