@@ -38,13 +38,20 @@ const vitaminAtlas = (() => {
     [446013,'ФАДН₂ · восстановленная форма','После присоединения двух электронов и двух протонов при N1 и N5 появились связи N–H.'],
     [1053,'Пиридоксамин-5′-фосфат','Вместо –CHO находится –CH₂NH₂. Так кофермент временно удерживает аминогруппу до встречи со вторым субстратом.']
   ];
+  const path=i=>(structures[i][3]||'vitamins')+'/'+i+'.svg';
+  function register(first,folder,entries){
+    entries.forEach((entry,index)=>{
+      if(structures[first+index]) throw new Error('Duplicate molecule '+(first+index));
+      structures[first+index]=[...entry,folder];
+    });
+  }
   function group(ids){
     return '<div class="vit-grid">'+ids.map(i=>{
       const [id,title,note]=structures[i];
       const k=typeof id==='string';
       const url=k?'https://www.kegg.jp/entry/'+id:'https://pubchem.ncbi.nlm.nih.gov/compound/'+id;
       return `<figure class="vit-card"><strong>${title}</strong>
-        <button type="button" class="vit-open" data-molecule="${i}" aria-label="Увеличить формулу. ${title}"><img src="vitamins/${i}.svg" alt="${title}. ${note}" loading="lazy"><span>Увеличить ⤢</span></button>
+        <button type="button" class="vit-open" data-molecule="${i}" aria-label="Увеличить формулу. ${title}"><img src="${path(i)}" alt="${title}. ${note}" loading="lazy"><span>Увеличить ⤢</span></button>
         <figcaption>${note} <a href="${url}">${k?'KEGG':'PubChem'} · ${id}</a></figcaption></figure>`;
     }).join('')+'</div>';
   }
@@ -58,7 +65,7 @@ const vitaminAtlas = (() => {
     dialog.className='vit-dialog';
     dialog.setAttribute('aria-labelledby','vit-name');
     dialog.innerHTML=`<div class="vit-top"><h2 id="vit-name">${title}</h2><button type="button">Закрыть ×</button></div>
-      <div class="vit-zoom"><img src="vitamins/${i}.svg" alt="${title}"></div>
+      <div class="vit-zoom"><img src="${path(i)}" alt="${title}"></div>
       <label>Масштаб <input type="range" min="100" max="450" step="25" value="100"><output>100%</output></label><p>${note}</p>`;
     document.body.append(dialog);
     dialog.querySelector('button').onclick=()=>dialog.close();
@@ -77,7 +84,7 @@ const vitaminAtlas = (() => {
     if(button) open(button.dataset.molecule);
   });
   window.addEventListener('hashchange',()=>document.querySelector('.vit-dialog')?.close());
-  return {attach};
+  return {attach,register};
 })();
 
 {
