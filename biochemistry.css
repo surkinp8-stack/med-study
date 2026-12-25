@@ -13,7 +13,14 @@
 .bio summary {cursor:pointer;margin-top:18px}
 .bio table {width:100%;border-collapse:collapse;font-size:.95em}
 .bio th,.bio td {padding:10px 7px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
-.bio th {background:var(--bg);width:30%}
+.bio th {background:var(--bg)}
+.bio th:first-child {width:30%}
+.bio h3 {scroll-margin-top:12px}
+@media(max-width:520px){
+  .bio table:not(:has(tr > :nth-child(3))) tr {display:grid;grid-template-columns:minmax(0,1fr)}
+  .bio table:not(:has(tr > :nth-child(3))) th {width:auto;color:var(--accent);border-bottom:0}
+  .bio tr:has(th[scope="col"]) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
 .bio code {font:600 1em/1.8 system-ui}
 .bio .theory-key ul {padding-left:20px}
 @media(max-width:520px){.bio th,.bio td {font-size:14px;padding:7px 4px;line-height:1.45}}
