@@ -608,7 +608,7 @@ const bioTopics = [
   const [a,b=a]=part.split('–').map(Number);
   return Array.from({length:b-a+1},(_,j)=>a+j);
 })}));
-const bioLesson = {id:'exam',title:'Экзамен по биохимии',description:'16 тем · 120 вопросов. Готовы темы 1 и 2 · 19 ответов.'};
+const bioLesson = {id:'exam',title:'Экзамен по биохимии',description:'16 тем · 120 вопросов. Готовы темы 1–3 · 28 ответов со схемами.'};
 const bioBase = '#biochemistry/theory/';
 const bioNumbers = bioQuestions.map((_,i)=>i+1);
 const bioFlags = new Set();
@@ -635,7 +635,7 @@ function renderBio(page) {
       <article class="bio theory-section"><h1 tabindex="-1">${bioQuestions[n-1]}</h1>
       <div class="bio-nav"><button id="bio-short" aria-pressed="false">Быстрое повторение</button>
       <button data-flag="fav${n}">В избранном</button></div>
-      <div id="bio-body">${answer.html}</div>
+      <div id="bio-body">${bioIllustratedBody(n,answer.html)}</div>
       <div class="theory-key"><h2>Главное для экзамена</h2><ul>${answer.points.map(s=>'<li>'+s+'</li>').join('')}</ul></div>
       <details><summary>Источники</summary>${answer.sources.map(i=>{
         const [label,url]=bioRefs[i];

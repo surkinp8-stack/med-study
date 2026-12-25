@@ -17,3 +17,9 @@
 .bio code {font:600 1em/1.8 system-ui}
 .bio .theory-key ul {padding-left:20px}
 @media(max-width:520px){.bio th,.bio td {font-size:14px;padding:7px 4px;line-height:1.45}}
+
+.bio-fig {--bio-alt:#92470c;margin:24px auto;padding:16px 10px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:center;break-inside:avoid}
+:root[data-theme=dark] .bio-fig {--bio-alt:#ffc088}
+.bio-fig svg {display:block;width:100%;max-width:440px;margin:12px auto;font-family:Arial,sans-serif}
+.bio-fig figcaption {font-size:15px;line-height:1.55;text-align:left;max-width:600px;margin:auto;padding:10px 12px;border-radius:10px;background:var(--bg)}
+@media(max-width:520px){.bio-fig {margin-inline:-12px;padding-inline:3px}.bio-fig strong{display:block;padding-inline:6px}}
