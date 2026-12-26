@@ -1,48 +1,39 @@
 const theoryLessons = {
   biochemistry: [bioLesson],
   microbiology: microbiologyLessons,
-  physiology: [
-    excitableTissuesLesson,
-    musclePhysiologyLesson,
-    neuromuscularLesson,
-    centralNervousSystemLesson,
-    reflexCoordinationLesson,
-    nervousSystemIntegrationLesson,
-    autonomicLesson,
-    metabolismLesson,
-    heartLesson,
-    ecgLesson,
-    cardiacRegulationLesson,
-    hemodynamicsLesson,
-    vascularToneLesson
-  ]
+  physiology: physiologyExamLessons
 };
 
 function renderTheory(subject, lesson) {
   if (subject.id === 'biochemistry') return renderBio(lesson);
-  const testUrl = `#${subject.id}/tests/${lesson.id}`;
+  const exam = subject.id === 'physiology';
+  const testId = exam ? lesson.testId : lesson.id;
+  const testUrl = `#${subject.id}/tests/${testId}`;
   theory.innerHTML = `
     <a class="back" href="#${subject.id}">← ${subject.name}</a>
     <h1 tabindex="-1">${lesson.title}</h1>
     <p class="theory-description">${lesson.description}</p>
-    <a class="secondary-button" href="${testUrl}">Перейти к тесту</a>
-    <nav class="theory-contents" aria-label="Содержание урока">
-      <h2>Содержание</h2>
+    ${testId ? `<a class="secondary-button" href="${testUrl}">Перейти к тесту</a>` : ''}
+    <nav class="theory-contents" aria-label="${exam ? 'Экзаменационные вопросы' : 'Содержание урока'}">
+      <h2>${exam ? 'Вопросы' : 'Содержание'}</h2>
       <ol>${lesson.sections.map((section, index) => `
-        <li><button type="button" data-theory-section="${index}">${section.title}</button></li>`).join('')}</ol>
+        <li${exam ? ` value="${section.number}"` : ''}>
+          <button type="button" data-theory-section="${index}">${section.title}</button>
+          ${section.status ? `<small> · ${section.status}</small>` : ''}
+        </li>`).join('')}</ol>
     </nav>
     <article>
       ${lesson.sections.map((section, index) => `
         <section class="theory-section">
-          <h2 id="theory-section-${index}" tabindex="-1">${section.title}</h2>
+          <h2 id="theory-section-${index}" tabindex="-1">${exam ? `${section.number}. ` : ''}${section.title}</h2>
           ${section.body}
         </section>`).join('')}
     </article>
-    <p><a class="primary-button" href="${testUrl}">Пройти тест</a></p>
-    <section class="theory-sources">
+    ${testId ? `<p><a class="primary-button" href="${testUrl}">Пройти тест</a></p>` : ''}
+    ${lesson.sources.length ? `<section class="theory-sources">
       <h2>Источники</h2>
       <ul>${lesson.sources.map(source => `<li><a href="${source.url}">${source.label}</a></li>`).join('')}</ul>
-    </section>`;
+    </section>` : ''}`;
   for (const button of theory.querySelectorAll('[data-theory-section]')) {
     button.addEventListener('click', () => {
       const heading = $(`theory-section-${button.dataset.theorySection}`);
