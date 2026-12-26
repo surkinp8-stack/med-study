@@ -663,7 +663,7 @@ const bioTopics = [
   const [a,b=a]=part.split('–').map(Number);
   return Array.from({length:b-a+1},(_,j)=>a+j);
 })}));
-const bioLesson = {id:'exam',title:'Экзамен по биохимии',description:'16 тем · 120 вопросов. Готовы темы 1–10 · 94 ответа со схемами.'};
+const bioLesson = {id:'exam',title:'Экзамен по биохимии',description:'16 тем · 120 вопросов. Готовы темы 1–11 · 100 ответов со схемами.'};
 const bioBase = '#biochemistry/theory/';
 const bioNumbers = bioQuestions.map((_,i)=>i+1);
 const bioFlags = new Set();
