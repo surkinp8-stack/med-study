@@ -19,7 +19,7 @@
 |Поддержание постоянства внутренней среды|Буферные системы удерживают pH в узких пределах. Белки и соли участвуют в распределении воды. Ток крови перераспределяет тепло.
 |Защитная|Лейкоциты, антитела и система комплемента защищают от инфекций. Тромбоциты и факторы свёртывания ограничивают кровопотерю.`;
 
-bioAnswer(86,[bk('503–508, 564–565'),sv('327–329'),ref('Регуляция синтеза гема и глобина в эритробластах','https://pmc.ncbi.nlm.nih.gov/articles/PMC4665774/'),ref('NCBI Bookshelf · Синтез гема','https://www.ncbi.nlm.nih.gov/books/NBK537329/'),msd('Желтуха','hepatic-and-biliary-disorders/approach-to-the-patient-with-liver-disease/jaundice'),msd('Порфирии','hematology/the-porphyrias/overview-of-porphyrias')],`
+bioAnswer(86,[bk('503–508, 564–565'),sv('327–329'),ref('Регуляция синтеза гема и глобина в эритробластах','https://pmc.ncbi.nlm.nih.gov/articles/PMC4665774/'),ref('Синтез гема и порфирии','https://pmc.ncbi.nlm.nih.gov/articles/PMC7252266/'),msd('Желтуха','hepatic-and-biliary-disorders/approach-to-the-patient-with-liver-disease/jaundice'),msd('Порфирии','hematology/the-porphyrias/overview-of-porphyrias')],`
 #Обмен гемопротеидов
 *Гемопротеиды* содержат белковую часть и гем. В гемоглобине гем представляет собой кольцо протопорфирина IX с ионом Fe²⁺ в центре. Железо обратимо связывает кислород. Гем входит также в миоглобин, цитохромы и каталазу.
 #Синтез гема
