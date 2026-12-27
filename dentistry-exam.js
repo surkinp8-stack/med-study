@@ -172,13 +172,14 @@ const dentistryExamLessons = dentistryExamCatalog.map(([id, title, first, last])
   examSource: dentistryExamSource,
   sections: dentistryExamQuestions.slice(first - 1, last).map((question, index) => {
     const number = first + index;
+    const answer = dentistryOfficeAnswers[number];
     return {
       id: `dentistry-${number}`,
       number,
       title: question,
-      status: 'Готовится',
-      body: '<p>Ответ готовится.</p>'
+      status: answer ? 'Ответ готов' : 'Готовится',
+      body: answer ?? '<p>Ответ готовится.</p>'
     };
   }),
-  sources: []
+  sources: id === 'clinical-office' ? dentistryOfficeSources : []
 }));
