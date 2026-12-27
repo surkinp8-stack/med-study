@@ -176,7 +176,8 @@ const dentistryExamAnswers = {
   ...dentistryOcclusionAnswers,
   ...dentistryEndodonticInstrumentAnswers,
   ...dentistryEndodonticTreatmentAnswers,
-  ...dentistryEndodonticMaterialAnswers
+  ...dentistryEndodonticMaterialAnswers,
+  ...dentistryClinicalReviewAnswers
 };
 const dentistryExamSources = {
   'clinical-office': dentistryOfficeSources,
@@ -189,7 +190,8 @@ const dentistryExamSources = {
   occlusion: dentistryOcclusionSources,
   'endodontic-instruments': dentistryEndodonticInstrumentSources,
   'endodontic-treatment': dentistryEndodonticTreatmentSources,
-  'endodontic-materials': dentistryEndodonticMaterialSources
+  'endodontic-materials': dentistryEndodonticMaterialSources,
+  'clinical-review': dentistryClinicalReviewSources
 };
 
 const dentistryExamLessons = dentistryExamCatalog.map(([id, title, first, last]) => ({
