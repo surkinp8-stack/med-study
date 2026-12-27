@@ -95,7 +95,7 @@ const preventionExamLessons = [
   sections: questions.map((question, index) => {
     const number = first + index;
     const answer = preventionEpidemiologyAnswers[number] ?? preventionDepositAnswers[number] ??
-      preventionProfessionalHygieneAnswers[number];
+      preventionProfessionalHygieneAnswers[number] ?? preventionCariesRiskAnswers[number];
     return {
       id: `prevention-${number}`,
       number,
@@ -110,6 +110,7 @@ const preventionExamLessons = [
   sources: {
     1: preventionEpidemiologySources,
     11: preventionDepositSources,
-    19: preventionProfessionalHygieneSources
+    19: preventionProfessionalHygieneSources,
+    29: preventionCariesRiskSources
   }[first] ?? []
 }));
