@@ -173,7 +173,8 @@ const dentistryExamAnswers = {
   ...dentistryMaterialsAnswers,
   ...dentistryCariesAnswers,
   ...dentistryLocalAnesthesiaAnswers,
-  ...dentistryOcclusionAnswers
+  ...dentistryOcclusionAnswers,
+  ...dentistryEndodonticInstrumentAnswers
 };
 const dentistryExamSources = {
   'clinical-office': dentistryOfficeSources,
@@ -183,7 +184,8 @@ const dentistryExamSources = {
   'restorative-materials': dentistryMaterialsSources,
   'caries-restoration': dentistryCariesSources,
   'local-anesthetics': dentistryLocalAnesthesiaSources,
-  occlusion: dentistryOcclusionSources
+  occlusion: dentistryOcclusionSources,
+  'endodontic-instruments': dentistryEndodonticInstrumentSources
 };
 
 const dentistryExamLessons = dentistryExamCatalog.map(([id, title, first, last]) => ({
