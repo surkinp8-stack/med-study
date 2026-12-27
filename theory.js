@@ -2,12 +2,17 @@ const theoryLessons = {
   biochemistry: [bioLesson],
   microbiology: microbiologyExamLessons,
   physiology: physiologyExamLessons,
-  dentistry: dentistryExamLessons
+  dentistry: dentistryExamLessons,
+  prevention: preventionExamLessons
 };
+
+function isExamLesson(subject, lesson) {
+  return subject.id === 'physiology' || Boolean(lesson.exam || lesson.examSource);
+}
 
 function renderTheory(subject, lesson) {
   if (subject.id === 'biochemistry') return renderBio(lesson);
-  const exam = subject.id === 'physiology' || Boolean(lesson.examSource);
+  const exam = isExamLesson(subject, lesson);
   const testId = exam ? lesson.testId : lesson.id;
   const testUrl = `#${subject.id}/tests/${testId}`;
   theory.innerHTML = `

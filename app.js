@@ -53,10 +53,10 @@ function renderSubject(subject) {
       <div class="grid">
         ${lessons.map(lesson => `
           <a class="subject-card topic-card" href="#${subject.id}/theory/${lesson.id}">
-            <span class="material-type">${subject.id === 'physiology' || lesson.examSource ? 'Экзамен' : 'Теория'}</span>
+            <span class="material-type">${isExamLesson(subject, lesson) ? 'Экзамен' : 'Теория'}</span>
             <h3>${lesson.title}</h3>
             <p>${lesson.description}</p>
-            <div class="card-bottom"><span>${subject.id === 'physiology' || lesson.examSource ? 'Открыть вопросы' : 'Открыть урок'}</span><span class="arrow" aria-hidden="true">↗</span></div>
+            <div class="card-bottom"><span>${isExamLesson(subject, lesson) ? 'Открыть вопросы' : 'Открыть урок'}</span><span class="arrow" aria-hidden="true">↗</span></div>
           </a>`).join('')}
         ${module ? `
           <a class="subject-card topic-card simulation-card" href="#${subject.id}/${module.id}">
