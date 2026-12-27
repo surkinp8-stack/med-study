@@ -1,31 +1,32 @@
 const theoryLessons = {
   biochemistry: [bioLesson],
-  microbiology: microbiologyLessons,
+  microbiology: microbiologyExamLessons,
   physiology: physiologyExamLessons
 };
 
 function renderTheory(subject, lesson) {
   if (subject.id === 'biochemistry') return renderBio(lesson);
-  const exam = subject.id === 'physiology';
+  const exam = subject.id === 'physiology' || Boolean(lesson.examSource);
   const testId = exam ? lesson.testId : lesson.id;
   const testUrl = `#${subject.id}/tests/${testId}`;
   theory.innerHTML = `
     <a class="back" href="#${subject.id}">← ${subject.name}</a>
     <h1 tabindex="-1">${lesson.title}</h1>
     <p class="theory-description">${lesson.description}</p>
+    ${lesson.examSource ? `<p><a href="${lesson.examSource.url}">${lesson.examSource.label}</a></p>` : ''}
     ${testId ? `<a class="secondary-button" href="${testUrl}">Перейти к тесту</a>` : ''}
     <nav class="theory-contents" aria-label="${exam ? 'Экзаменационные вопросы' : 'Содержание урока'}">
       <h2>${exam ? 'Вопросы' : 'Содержание'}</h2>
       <ol>${lesson.sections.map((section, index) => `
         <li${exam ? ` value="${section.number}"` : ''}>
-          <button type="button" data-theory-section="${index}">${section.title}</button>
+          <button type="button" data-theory-section="${section.id ?? index}">${section.title}</button>
           ${section.status ? `<small> · ${section.status}</small>` : ''}
         </li>`).join('')}</ol>
     </nav>
     <article>
       ${lesson.sections.map((section, index) => `
         <section class="theory-section">
-          <h2 id="theory-section-${index}" tabindex="-1">${exam ? `${section.number}. ` : ''}${section.title}</h2>
+          <h2 id="theory-section-${section.id ?? index}" tabindex="-1">${exam ? `${section.number}. ` : ''}${section.title}</h2>
           ${section.body}
         </section>`).join('')}
     </article>
