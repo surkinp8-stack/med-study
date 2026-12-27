@@ -165,10 +165,15 @@ const dentistryExamQuestions = [
   "Применение местной анестезии у беременных."
 ];
 
-const dentistryExamAnswers = {...dentistryOfficeAnswers, ...dentistryInfectionAnswers};
+const dentistryExamAnswers = {
+  ...dentistryOfficeAnswers,
+  ...dentistryInfectionAnswers,
+  ...dentistryAssistantAnswers
+};
 const dentistryExamSources = {
   'clinical-office': dentistryOfficeSources,
-  'infection-control': dentistryInfectionSources
+  'infection-control': dentistryInfectionSources,
+  'dental-assistant': dentistryAssistantSources
 };
 
 const dentistryExamLessons = dentistryExamCatalog.map(([id, title, first, last]) => ({
