@@ -165,6 +165,12 @@ const dentistryExamQuestions = [
   "Применение местной анестезии у беременных."
 ];
 
+const dentistryExamAnswers = {...dentistryOfficeAnswers, ...dentistryInfectionAnswers};
+const dentistryExamSources = {
+  'clinical-office': dentistryOfficeSources,
+  'infection-control': dentistryInfectionSources
+};
+
 const dentistryExamLessons = dentistryExamCatalog.map(([id, title, first, last]) => ({
   id: `exam-${id}`,
   title,
@@ -172,7 +178,7 @@ const dentistryExamLessons = dentistryExamCatalog.map(([id, title, first, last])
   examSource: dentistryExamSource,
   sections: dentistryExamQuestions.slice(first - 1, last).map((question, index) => {
     const number = first + index;
-    const answer = dentistryOfficeAnswers[number];
+    const answer = dentistryExamAnswers[number];
     return {
       id: `dentistry-${number}`,
       number,
@@ -181,5 +187,5 @@ const dentistryExamLessons = dentistryExamCatalog.map(([id, title, first, last])
       body: answer ?? '<p>Ответ готовится.</p>'
     };
   }),
-  sources: id === 'clinical-office' ? dentistryOfficeSources : []
+  sources: dentistryExamSources[id] ?? []
 }));
