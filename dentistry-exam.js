@@ -168,12 +168,14 @@ const dentistryExamQuestions = [
 const dentistryExamAnswers = {
   ...dentistryOfficeAnswers,
   ...dentistryInfectionAnswers,
-  ...dentistryAssistantAnswers
+  ...dentistryAssistantAnswers,
+  ...dentistryOralAnswers
 };
 const dentistryExamSources = {
   'clinical-office': dentistryOfficeSources,
   'infection-control': dentistryInfectionSources,
-  'dental-assistant': dentistryAssistantSources
+  'dental-assistant': dentistryAssistantSources,
+  'oral-examination': dentistryOralSources
 };
 
 const dentistryExamLessons = dentistryExamCatalog.map(([id, title, first, last]) => ({
