@@ -94,13 +94,17 @@ const preventionExamLessons = [
   exam: true,
   sections: questions.map((question, index) => {
     const number = first + index;
+    const answer = preventionEpidemiologyAnswers[number];
     return {
       id: `prevention-${number}`,
       number,
       title: question,
-      status: 'Готовится',
-      body: '<p>Ответ готовится.</p>'
+      status: answer ? 'Ответ готов' : 'Готовится',
+      body: answer ? `
+        <p><strong>План.</strong> ${answer.map(([heading]) => heading).join(' → ')}.</p>
+        ${answer.map(([heading, paragraph]) => `<h3>${heading}</h3><p>${paragraph}</p>`).join('')}
+      ` : '<p>Ответ готовится.</p>'
     };
   }),
-  sources: []
+  sources: first === 1 ? preventionEpidemiologySources : []
 }));
