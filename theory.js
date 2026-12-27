@@ -1,7 +1,8 @@
 const theoryLessons = {
   biochemistry: [bioLesson],
   microbiology: microbiologyExamLessons,
-  physiology: physiologyExamLessons
+  physiology: physiologyExamLessons,
+  dentistry: dentistryExamLessons
 };
 
 function renderTheory(subject, lesson) {
