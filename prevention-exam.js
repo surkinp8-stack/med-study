@@ -96,7 +96,7 @@ const preventionExamLessons = [
     const number = first + index;
     const answer = preventionEpidemiologyAnswers[number] ?? preventionDepositAnswers[number] ??
       preventionProfessionalHygieneAnswers[number] ?? preventionCariesRiskAnswers[number] ??
-      preventionIndividualHygieneAnswers[number];
+      preventionIndividualHygieneAnswers[number] ?? preventionPrimaryPreventionAnswers[number];
     return {
       id: `prevention-${number}`,
       number,
@@ -113,6 +113,7 @@ const preventionExamLessons = [
     11: preventionDepositSources,
     19: preventionProfessionalHygieneSources,
     29: preventionCariesRiskSources,
-    37: preventionIndividualHygieneSources
+    37: preventionIndividualHygieneSources,
+    44: preventionPrimaryPreventionSources
   }[first] ?? []
 }));
