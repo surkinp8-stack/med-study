@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7fa">
   <title>MedLab — учебная лаборатория</title>
-  <link rel="stylesheet" href="style.css?v=0.4">
+  <link rel="stylesheet" href="style.css?v=0.5">
   <link rel="stylesheet" href="theory.css?v=3">
   <script defer src="subjects.js?v=0.2"></script>
   <script defer src="excitable-tissues.js?v=3"></script>
@@ -72,7 +72,10 @@
   <script defer src="krebs-structures.js?v=0.4"></script>
   <script defer src="krebs-motion.js?v=0.6.1"></script>
   <script defer src="krebs.js?v=0.6.1"></script>
-  <script defer src="app.js?v=0.10"></script>
+  <script defer src="flashcard-data.js?v=1"></script>
+  <script defer src="flashcard-schedule.js?v=1"></script>
+  <script defer src="flashcards.js?v=1"></script>
+  <script defer src="app.js?v=0.11"></script>
 </head>
 <body>
   <header>
@@ -86,6 +89,7 @@
       <span class="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО</span>
       <h1>Медицина.<br><em>Понятнее.</em></h1>
       <p>Выбери дисциплину, изучи теорию, запусти симуляцию или проверь знания в тесте.</p>
+      <a class="secondary-button" href="#cards">Карточки</a>
     </section>
     <section id="catalog">
       <div class="section-head">
@@ -103,11 +107,12 @@
       <div id="subject"></div>
       <div id="topics"></div>
     </section>
+    <section id="flashcards" hidden></section>
     <section id="tests" hidden></section>
     <section id="theory" hidden></section>
     <section id="simulation" hidden></section>
     <section id="practice" hidden></section>
   </main>
-  <footer class="wrap">MedLab · Учебная лаборатория <span>Версия 0.6.1</span></footer>
+  <footer class="wrap">MedLab · Учебная лаборатория <span>Версия 0.7.0</span></footer>
 </body>
 </html>

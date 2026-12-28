@@ -5,11 +5,13 @@ const practice = $('practice');
 const tests = $('tests');
 const theory = $('theory');
 const simulation = $('simulation');
+const flashcards = $('flashcards');
 const intro = document.querySelector('.intro');
 const title = 'MedLab — учебная лаборатория';
 const plural = new Intl.PluralRules('ru');
 let attempt;
 let stopSimulation;
+let stopFlashcards;
 
 function countLabel(count, forms) {
   return `${count} ${forms[plural.select(count)]}`;
@@ -65,6 +67,11 @@ function renderSubject(subject) {
             <p>${module.description}</p>
             <div class="card-bottom"><span>${module.caption}</span><span class="arrow" aria-hidden="true">↗</span></div>
           </a>` : ''}
+        <a class="subject-card topic-card" href="#cards/${subject.id}">
+          <h3>Карточки</h3>
+          <p>${Object.hasOwn(flashcardTopics, subject.id) ? 'Вспоминай ответы и повторяй их по расписанию.' : 'Для этой дисциплины пока нет карточек.'}</p>
+          <div class="card-bottom"><span>Интервальное повторение</span><span class="arrow" aria-hidden="true">↗</span></div>
+        </a>
         <a class="subject-card topic-card" href="#${subject.id}/tests">
           <h3>Тесты</h3>
           <p>Проверь знания по темам и разбери ответы.</p>
@@ -99,7 +106,12 @@ function renderTests(subject) {
 }
 
 function route(event) {
-  const [subjectId, sectionId, testId, ...rest] = location.hash.slice(1).split('/');
+  const [first, second, third, fourth, ...extra] = location.hash.slice(1).split('/');
+  const showFlashcards = first === 'cards' && fourth === undefined;
+  const questionId = [first, third, fourth].join('/');
+  const theoryAlias = second === 'theory' && fourth && !extra.length && Object.hasOwn(flashcardTheory, questionId)
+    ? flashcardTheory[questionId] : location.hash;
+  const [subjectId, sectionId, testId, ...rest] = theoryAlias.slice(1).split('/');
   const subject = subjects.find(item => item.id === subjectId);
   const module = simulations[subject?.id];
   const showSimulation = Boolean(module && sectionId === module.id && !testId);
@@ -113,19 +125,25 @@ function route(event) {
   const showTheory = Boolean(lesson);
   const topicId = sectionId === 'tests' ? testId : !testId ? sectionId : undefined;
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
-  const showCatalog = !subject;
+  const showCatalog = !subject && !showFlashcards;
   attempt = undefined;
   stopSimulation?.();
   stopSimulation = undefined;
+  stopFlashcards?.();
+  stopFlashcards = undefined;
 
   intro.hidden = catalog.hidden = !showCatalog;
-  detail.hidden = showCatalog || Boolean(topic) || showTests || showSimulation || showTheory;
+  detail.hidden = showFlashcards || showCatalog || Boolean(topic) || showTests || showSimulation || showTheory;
   practice.hidden = !topic;
   tests.hidden = !showTests;
   simulation.hidden = !showSimulation;
   theory.hidden = !showTheory;
 
-  if (showTheory) {
+  flashcards.hidden = !showFlashcards;
+  if (showFlashcards) {
+    document.title = 'Карточки — MedLab';
+    stopFlashcards = mountFlashcards(flashcards, second, third);
+  } else if (showTheory) {
     document.title = `${lesson.title} — MedLab`;
     renderTheory(subject, lesson);
     theory.querySelector('h1').focus({preventScroll: true});
