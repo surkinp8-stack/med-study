@@ -23,14 +23,13 @@
 .simulation-card { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 
 #simulation {
-  --reaction-active: #247364;
+  --reaction-active: var(--accent);
   --reaction-leaving: #a74720;
   padding-top: 34px;
   min-width: 0;
 }
 
 :root[data-theme=dark] #simulation {
-  --reaction-active: #8be0ca;
   --reaction-leaving: #ffba90;
 }
 

@@ -1,11 +1,7 @@
-body:has(#flashcards:not([hidden])) {
-  background: var(--flashcard-page, #f3f5ed);
-}
-
 #flashcards {
   --flashcard-ink: #193c32;
   --flashcard-muted: #566d61;
-  --flashcard-stage: #163c32;
+  --flashcard-stage: var(--forest);
   --flashcard-stage-text: #f3f5ed;
   --flashcard-stage-muted: #cbd9c6;
   --flashcard-paper: #f9f8ef;
@@ -17,10 +13,6 @@ body:has(#flashcards:not([hidden])) {
   padding-top: clamp(24px, 4vw, 46px);
   color: var(--flashcard-ink);
   overflow-wrap: anywhere;
-}
-
-:root[data-theme=dark] {
-  --flashcard-page: #15221e;
 }
 
 :root[data-theme=dark] #flashcards {

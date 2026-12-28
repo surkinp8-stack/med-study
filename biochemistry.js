@@ -688,8 +688,6 @@ function renderBio(page) {
   const progress=ns=>ns.filter(i=>bioHas('done'+i)).length+' из '+ns.length;
   const nav=`<div class="bio-nav">${link('exam','По темам')}${link('numbers','По номерам')}</div>`;
   if(answer) {
-    const pos=topic.numbers.indexOf(n);
-    const neighbors=[topic.numbers[pos-1],topic.numbers[pos+1]];
     theory.innerHTML=`${link(topic.id,'← '+topic.title)}
       <article class="bio theory-section"><h1 tabindex="-1">${bioQuestions[n-1]}</h1>
       <div class="bio-nav"><button id="bio-short" aria-pressed="false">Быстрое повторение</button>
@@ -700,28 +698,7 @@ function renderBio(page) {
         const [label,url]=bioRefs[i];
         return url ? `<p><a href="${url}">${label}</a></p>` : `<p>${label}</p>`;
       }).join('')}</details>
-      ${studyControls(bioBase+'q'+n)}
-      <div class="bio-nav">
-      ${neighbors.filter(i=>bioAnswers[i]).map(i=>link('q'+i,i<n?'← № '+i:'№ '+i+' →')).join('')}</div></article>${nav}`;
-    if (answer.html.includes('<h3>')) {
-      const body=$('bio-body');
-      const menu=document.createElement('details');
-      menu.className='vit-index';
-      menu.innerHTML='<summary>План ответа</summary>';
-      for(const heading of body.querySelectorAll('h3')){
-        const jump=document.createElement('button');
-        jump.type='button';
-        jump.textContent=heading.textContent;
-        jump.onclick=()=>{
-          menu.open=false;
-          heading.tabIndex=-1;
-          heading.focus({preventScroll:true});
-          heading.scrollIntoView();
-        };
-        menu.append(jump);
-      }
-      body.prepend(menu);
-    }
+      ${studyControls(bioBase+'q'+n)}</article>${nav}`;
     $('bio-short').onclick=function(){
       const short=$('bio-body').hidden=!$('bio-body').hidden;
       this.textContent=short?'Полный ответ':'Быстрое повторение';
@@ -736,6 +713,10 @@ function renderBio(page) {
         btn.setAttribute('aria-pressed',val);
       };
     });
+    const entries = numbers => numbers.filter(number => bioAnswers[number]).map(number => ({
+      url: bioBase + 'q' + number, number, title: bioQuestions[number - 1]
+    }));
+    mountReader(entries(topic.numbers), bioBase + 'q' + n, {plan: true});
     return;
   }
   const home=page.id==='exam';

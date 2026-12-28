@@ -21,34 +21,63 @@ function symbol(subject) {
   return `<span class="symbol ${subject.color}"><svg viewBox="0 0 24 24" aria-hidden="true">${subject.icon}</svg></span>`;
 }
 
+function overview(subject) {
+  if (subject.id === 'biochemistry') {
+    return {topics: bioTopics.length, ready: bioNumbers.filter(number => bioAnswers[number]).length, total: bioNumbers.length};
+  }
+  const lessons = theoryLessons[subject.id] ?? [];
+  const questions = lessons.filter(lesson => isExamLesson(subject, lesson)).flatMap(lesson => lesson.sections);
+  return {topics: lessons.length, ready: questions.filter(question => question.status === 'Ответ готов').length, total: questions.length};
+}
+
+const subjectOverview = new Map(subjects.map(subject => [subject.id, overview(subject)]));
+
+function renderHome() {
+  const counts = [...subjectOverview.values()].filter(item => item.total);
+  const ready = counts.reduce((sum, item) => sum + item.ready, 0);
+  const total = counts.reduce((sum, item) => sum + item.total, 0);
+  $('home-stat').innerHTML = `<strong>${ready}<span> / ${total}</span></strong>
+    <span>Готовых ответов · ${countLabel(counts.length, {one: 'дисциплина', few: 'дисциплины', many: 'дисциплин'})}</span>`;
+
+  const graph = theoryGraphs.action;
+  const [min, max] = graph.yRange;
+  const x = time => 28 + time / graph.xMax * 276;
+  const y = potential => 120 - (potential - min) / (max - min) * 112;
+  $('feature-graph').innerHTML = `<path class="feature-axis" d="M28 14v106h276"/>
+    ${graph.guides.map(({value, label}) => `<path class="feature-guide" d="M28 ${y(value)}h276"/>
+      <text x="21" y="${y(value) + 4}" text-anchor="end">${label}</text>`).join('')}
+    <text x="28" y="12">мВ</text><text x="304" y="138" text-anchor="end">${graph.xLabel}</text>
+    <polyline class="feature-curve" points="${graph.curve.map(([time, value]) => `${x(time)},${y(value)}`).join(' ')}"/>`;
+}
+
 function renderCatalog() {
   const query = $('search').value.trim().toLocaleLowerCase('ru');
   const found = subjects.filter(subject =>
     [subject.name, subject.description].some(text => text.toLocaleLowerCase('ru').includes(query))
   );
   $('grid').innerHTML = found.map(subject => {
-    const count = quizzes[subject.id]?.length ?? 0;
-    const parts = [];
-    if (theoryLessons[subject.id]) parts.push('Теория');
-    if (simulations[subject.id]) parts.push('1 симуляция');
-    if (count) parts.push(countLabel(count, {one: 'тест', few: 'теста', many: 'тестов'}));
-    const label = parts.join(' · ') || 'Материалы готовятся';
+    const {topics, ready, total} = subjectOverview.get(subject.id);
     return `
-      <a class="subject-card" href="#${subject.id}">
+      <a class="subject-row" href="#${subject.id}">
         ${symbol(subject)}
-        <h3>${subject.name}</h3>
-        <p>${subject.description}</p>
-        <div class="card-bottom"><span>${label}</span><span class="arrow" aria-hidden="true">↗</span></div>
+        <span class="subject-label"><strong>${subject.name}</strong>
+          <span>${countLabel(topics, {one: 'тема', few: 'темы', many: 'тем'})}</span>
+        </span>
+        <span class="subject-count">${total ? `<strong>${ready} / ${total}</strong><span>ответов готово</span>` : '<span>В&nbsp;подготовке</span>'}</span>
+        <span class="arrow" aria-hidden="true">→</span>
       </a>`;
   }).join('');
   $('empty').hidden = found.length !== 0;
+  intro.hidden = catalog.hidden || Boolean(query);
 }
 
 function renderSubject(subject) {
   const module = simulations[subject.id];
   const lessons = theoryLessons[subject.id] ?? [];
   const count = quizzes[subject.id]?.length ?? 0;
-  $('subject').innerHTML = `${symbol(subject)}<h1 tabindex="-1">${subject.name}</h1><p>${subject.description}</p>`;
+  const {ready, total} = subjectOverview.get(subject.id);
+  $('subject').innerHTML = `${symbol(subject)}<h1 tabindex="-1">${subject.name}</h1><p>${subject.description}</p>
+    <p class="subject-meta">${total ? `${ready} / ${total} ответов готово` : 'Теория готовится'}</p>`;
   $('topics').innerHTML = `
     <div class="topics">
       <h2>Учебные материалы</h2>
@@ -85,6 +114,15 @@ function renderSubject(subject) {
 }
 
 function renderTests(subject) {
+  if (!subject) {
+    tests.innerHTML = `<h1 tabindex="-1">Тесты</h1><div class="subject-list">${subjects.filter(item => quizzes[item.id]?.length).map(item => `
+      <a class="subject-row" href="#${item.id}/tests">${symbol(item)}
+        <span class="subject-label"><strong>${item.name}</strong>
+          <span>${countLabel(quizzes[item.id].length, {one: 'тест', few: 'теста', many: 'тестов'})}</span>
+        </span><span class="arrow" aria-hidden="true">→</span>
+      </a>`).join('')}</div>`;
+    return;
+  }
   const topics = quizzes[subject.id];
   tests.innerHTML = `
     <a class="back" href="#${subject.id}">← ${subject.name}</a>
@@ -115,7 +153,7 @@ function route(event) {
   const subject = subjects.find(item => item.id === subjectId);
   const module = simulations[subject?.id];
   const showSimulation = Boolean(module && sectionId === module.id && !testId);
-  const showTests = Boolean(subject && sectionId === 'tests' && !testId);
+  const showTests = location.hash === '#tests' || Boolean(subject && sectionId === 'tests' && !testId);
   const theoryLesson = sectionId === 'theory' && rest.length <= 1
     ? theoryLessons[subject?.id]?.find(item => item.id === testId)
       ?? (subject?.id === 'biochemistry' && testId ? bioPage(testId) : undefined)
@@ -127,15 +165,24 @@ function route(event) {
   const showTheory = Boolean(lesson);
   const topicId = sectionId === 'tests' ? testId : !testId ? sectionId : undefined;
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
-  const showCatalog = !subject && !showFlashcards;
+  const showCatalog = !subjectId;
+  const showDetail = subject && !sectionId;
+  const showError = !(showCatalog || showDetail || showFlashcards || showTheory || showSimulation || showTests || topic);
+  const activeSection = showFlashcards ? 'cards' : showTests || topic ? 'tests' : showSimulation ? 'simulation' : 'theory';
+  document.querySelectorAll('[data-nav]').forEach(link => {
+    if (!showError && link.dataset.nav === activeSection) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
   attempt = undefined;
   stopSimulation?.();
   stopSimulation = undefined;
   stopFlashcards?.();
   stopFlashcards = undefined;
 
-  intro.hidden = catalog.hidden = !showCatalog;
-  detail.hidden = showFlashcards || showCatalog || Boolean(topic) || showTests || showSimulation || showTheory;
+  catalog.hidden = !showCatalog;
+  intro.hidden = !showCatalog || Boolean($('search').value.trim());
+  detail.hidden = !showDetail;
+  $('route-error').hidden = !showError;
   practice.hidden = !topic;
   tests.hidden = !showTests;
   simulation.hidden = !showSimulation;
@@ -146,15 +193,11 @@ function route(event) {
     document.title = 'Карточки — MedLab';
     stopFlashcards = mountFlashcards(flashcards, second, third);
   } else if (showTheory) {
-    document.title = `${lesson.title} — MedLab`;
-    renderTheory(subject, lesson);
+    document.title = `${question?.title ?? lesson.title} — MedLab`;
+    renderTheory(subject, lesson, question);
     theory.querySelectorAll('[data-study-question]').forEach(updateStudyControls);
     const heading = question ? $(`theory-section-${question.id}`) : theory.querySelector('h1');
     heading.focus({preventScroll: true});
-    if (question) {
-      heading.scrollIntoView();
-      return;
-    }
   } else if (showSimulation) {
     document.title = `${module.title} — MedLab`;
     stopSimulation = module.mount(simulation, subject);
@@ -164,16 +207,19 @@ function route(event) {
     attempt = {subject, topic, answers: [], index: 0};
     renderQuestion();
   } else if (showTests) {
-    document.title = `Тесты · ${subject.name} — MedLab`;
+    document.title = subject ? `Тесты · ${subject.name} — MedLab` : 'Тесты — MedLab';
     renderTests(subject);
     tests.querySelector('h1').focus({preventScroll: true});
-  } else if (subject) {
+  } else if (showError) {
+    document.title = 'Страница не найдена — MedLab';
+    $('route-error').querySelector('h1').focus({preventScroll: true});
+  } else if (showDetail) {
     document.title = `${subject.name} — MedLab`;
     renderSubject(subject);
     if (event) $('subject').querySelector('h1').focus({preventScroll: true});
   } else {
     document.title = title;
-    if (event) catalog.querySelector('h2').focus({preventScroll: true});
+    if (event) (intro.hidden ? $('catalog-heading') : intro.querySelector('h1')).focus({preventScroll: true});
   }
   window.scrollTo(0, 0);
 }
@@ -294,7 +340,6 @@ function focusPractice(heading) {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   $('theme').setAttribute('aria-pressed', String(theme === 'dark'));
-  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#14181e' : '#f6f7fa';
   if (!theory.hidden) drawTheoryGraphs(theory);
   try {
     localStorage.setItem('medlab-theme', theme);
@@ -312,10 +357,26 @@ try {
 }
 
 $('search').addEventListener('input', renderCatalog);
+$('search-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (catalog.hidden) location.hash = '';
+  else $('catalog-heading').focus();
+});
+document.querySelector('.skip-link').addEventListener('click', event => {
+  event.preventDefault();
+  $('main').focus();
+});
+document.querySelectorAll('.brand, [data-nav="theory"]').forEach(link => {
+  link.addEventListener('click', () => {
+    $('search').value = '';
+    renderCatalog();
+  });
+});
 $('theme').addEventListener('click', () => {
   setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });
 window.addEventListener('hashchange', route);
 setTheme(theme);
+renderHome();
 renderCatalog();
 route();

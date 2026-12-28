@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7fa">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173B30">
   <title>MedLab — учебная лаборатория</title>
-  <link rel="stylesheet" href="style.css?v=0.6">
-  <link rel="stylesheet" href="theory.css?v=4">
-  <link rel="stylesheet" href="flashcards.css?v=1">
+  <link rel="stylesheet" href="style.css?v=0.9">
+  <link rel="stylesheet" href="theory.css?v=5">
+  <link rel="stylesheet" href="flashcards.css?v=2">
   <script defer src="subjects.js?v=0.2"></script>
   <script defer src="excitable-tissues.js?v=3"></script>
   <script defer src="muscle-physiology.js?v=1"></script>
@@ -50,7 +50,7 @@
   <script defer src="prevention-exam.js?v=10"></script>
   <script defer src="microbiology-tests.js?v=2"></script>
   <link rel="stylesheet" href="biochemistry.css?v=4">
-  <script defer src="biochemistry.js?v=22"></script>
+  <script defer src="biochemistry.js?v=23"></script>
   <script defer src="biochemistry-enzymes.js?v=4"></script>
   <script defer src="biochemistry-vitamins.js?v=5"></script>
   <script defer src="biochemistry-energy.js?v=4"></script>
@@ -67,9 +67,9 @@
   <script defer src="biochemistry-antioxidants.js?v=1"></script>
   <script defer src="biochemistry-figures.js?v=21"></script>
   <script defer src="physiology-exam.js?v=25"></script>
-  <script defer src="theory.js?v=19"></script>
+  <script defer src="theory.js?v=20"></script>
   <script defer src="quizzes.js?v=1.5"></script>
-  <link rel="stylesheet" href="krebs.css?v=0.6">
+  <link rel="stylesheet" href="krebs.css?v=0.7">
   <script defer src="krebs-structures.js?v=0.4"></script>
   <script defer src="krebs-motion.js?v=0.6.1"></script>
   <script defer src="krebs.js?v=0.6.1"></script>
@@ -77,32 +77,60 @@
   <script defer src="flashcard-schedule.js?v=1"></script>
   <script defer src="study-progress.js?v=1"></script>
   <script defer src="flashcards.js?v=2"></script>
-  <script defer src="app.js?v=0.12"></script>
+  <script defer src="app.js?v=0.13"></script>
 </head>
 <body>
-  <header>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="site-header">
     <div class="wrap top">
-      <a class="brand" href="#"><span class="logo">M</span> MedLab</a>
-      <button id="theme" type="button" aria-label="Тёмная тема">◐</button>
+      <a class="brand" href="#" aria-label="MedLab, главная"><span class="logo" aria-hidden="true">+</span>medlab</a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="#" data-nav="theory">Теория</a>
+        <a href="#cards" data-nav="cards">Карточки</a>
+        <a href="#tests" data-nav="tests">Тесты</a>
+        <a href="#biochemistry/krebs-simulation" data-nav="simulation">Симуляция</a>
+      </nav>
+      <form class="site-search" id="search-form" role="search">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+          <input id="search" type="search" placeholder="Найти предмет" aria-label="Найти предмет" autocomplete="off">
+        </label>
+      </form>
+      <button id="theme" type="button" aria-label="Тёмная тема">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.1A8 8 0 0 1 8.9 4 8.1 8.1 0 1 0 20 15.1Z"/></svg>
+      </button>
     </div>
   </header>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <section class="intro">
-      <span class="eyebrow">УЧЕБНОЕ ПРОСТРАНСТВО</span>
-      <h1>Медицина.<br><em>Понятнее.</em></h1>
-      <p>Выбери дисциплину, изучи теорию, запусти симуляцию или проверь знания в тесте.</p>
-      <a class="secondary-button" href="#cards">Карточки</a>
-    </section>
-    <section id="catalog">
-      <div class="section-head">
-        <h2 tabindex="-1">Дисциплины <small>07</small></h2>
-        <label class="search">
-          <span aria-hidden="true">⌕</span>
-          <input id="search" type="search" placeholder="Найти предмет" aria-label="Найти предмет">
-        </label>
+      <div class="home-heading">
+        <div><p class="eyebrow">Стоматология · ЧГУ</p><h1 tabindex="-1">Твоя учебная база</h1></div>
+        <div class="home-stat" id="home-stat"></div>
       </div>
-      <div id="grid" class="grid"></div>
-      <p id="empty" role="status" hidden>Предметы не найдены.</p>
+      <div class="home-panels">
+        <a class="feature" href="#physiology/theory/neuromuscular/action-potential">
+          <div class="feature-copy">
+            <span class="eyebrow">Нормальная физиология</span>
+            <h2>Потенциал действия</h2>
+            <span class="feature-link">Открыть ответ <span aria-hidden="true">→</span></span>
+          </div>
+          <figure class="feature-figure">
+            <svg id="feature-graph" viewBox="0 0 320 144" role="img" aria-label="Условная кривая потенциала действия"></svg>
+            <figcaption>Условная схема</figcaption>
+          </figure>
+        </a>
+        <section class="quick-prep">
+          <h2>Быстрая подготовка</h2>
+          <a href="#cards"><span>Карточки</span><span aria-hidden="true">→</span></a>
+          <a href="#tests"><span>Тесты по темам</span><span aria-hidden="true">→</span></a>
+          <a href="#biochemistry/krebs-simulation"><span>Симуляция цикла Кребса</span><span aria-hidden="true">→</span></a>
+        </section>
+      </div>
+    </section>
+    <section id="catalog" aria-labelledby="catalog-heading">
+      <div class="section-head"><h2 id="catalog-heading" tabindex="-1">Дисциплины</h2></div>
+      <div id="grid" class="subject-list"></div>
+      <p id="empty" class="placeholder" role="status" hidden>Предметы не найдены.</p>
     </section>
     <section id="detail" hidden>
       <a href="#" class="back">← Все дисциплины</a>
@@ -114,7 +142,14 @@
     <section id="theory" hidden></section>
     <section id="simulation" hidden></section>
     <section id="practice" hidden></section>
+    <section id="route-error" class="placeholder" hidden><h1 tabindex="-1">Страница не найдена</h1><a class="secondary-button" href="#">К дисциплинам</a></section>
   </main>
-  <footer class="wrap">MedLab · Учебная лаборатория <span>Версия 0.8.0</span></footer>
+  <footer class="wrap">MedLab · Учебная лаборатория <span>Версия 0.9.0</span></footer>
+  <nav class="mobile-nav" aria-label="Быстрые переходы">
+    <a href="#" data-nav="theory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v14m0-14c-3-2-6-3-9-2v14c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2Z"/></svg>Теория</a>
+    <a href="#cards" data-nav="cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/></svg>Карточки</a>
+    <a href="#tests" data-nav="tests"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 12 2 2 5-5"/></svg>Тесты</a>
+    <a href="#biochemistry/krebs-simulation" data-nav="simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 9a8 8 0 0 0-13.2-3L4 8m.5 7a8 8 0 0 0 13.2 3l2.3-2M4 4v4h4m12 12v-4h-4"/></svg>Симуляция</a>
+  </nav>
 </body>
 </html>

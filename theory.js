@@ -10,46 +10,163 @@ function isExamLesson(subject, lesson) {
   return subject.id === 'physiology' || Boolean(lesson.exam || lesson.examSource);
 }
 
-function renderTheory(subject, lesson) {
+const readerDesktop = matchMedia('(min-width: 1030px)');
+
+function syncReaderDisclosures() {
+  theory.querySelectorAll('.reader-disclosure').forEach(panel => {
+    panel.open = readerDesktop.matches;
+  });
+  const aside = theory.querySelector('.reader-aside');
+  if (!aside) return;
+  const study = theory.querySelector('.reader-study');
+  if (study) {
+    if (readerDesktop.matches) aside.append(study);
+    else theory.querySelector('.reader-content > article').after(study);
+  }
+  aside.hidden = aside.querySelector('.reader-plan').hidden && !aside.contains(study);
+}
+
+readerDesktop.addEventListener('change', syncReaderDisclosures);
+
+function readerNeighbors(entries, currentUrl) {
+  const index = entries.findIndex(entry => entry.url === currentUrl);
+  return `<nav class="reader-neighbors" aria-label="Соседние вопросы">
+    ${[entries[index - 1], entries[index + 1]].map((entry, direction) => entry
+      ? `<a class="secondary-button" href="${entry.url}" aria-label="${direction ? 'Следующий' : 'Предыдущий'} вопрос">${
+      direction ? `№ ${entry.number} →` : `← № ${entry.number}`}</a>`
+      : '').join('')}
+  </nav>`;
+}
+
+function mountReader(entries, currentUrl, options = {}) {
+  const {plan = false, previousNext = entries} = options;
+  const content = document.createElement('div');
+  content.className = 'reader-content';
+  content.append(...theory.childNodes);
+  theory.innerHTML = `
+    <div class="reader-layout">
+      <details class="reader-disclosure reader-outline">
+        <summary>${currentUrl ? 'Вопросы темы' : 'Оглавление'}</summary>
+        <nav class="reader-list" aria-label="Оглавление">
+          ${entries.map(entry => entry.url
+            ? `<a href="${entry.url}" ${entry.url === currentUrl ? 'aria-current="page"' : ''}>
+                ${entry.number === undefined ? '' : `<span>${entry.number}</span>`} <span>${entry.title}</span></a>`
+            : `<button type="button" data-theory-section="${entry.id}">${entry.title}</button>`).join('')}
+        </nav>
+      </details>
+      <aside class="reader-aside" aria-label="План и изученность">
+        <details class="reader-disclosure reader-plan" hidden>
+          <summary>План ответа</summary>
+          <nav class="reader-list" aria-label="План ответа"></nav>
+        </details>
+      </aside>
+    </div>`;
+  theory.firstElementChild.append(content);
+
+  const planPanel = theory.querySelector('.reader-plan');
+  if (plan) {
+    const headings = [...content.querySelectorAll('.theory-section :is(h2, h3, h4)')]
+      .filter(heading => !heading.matches('[tabindex]') && !heading.closest('figure'));
+    planPanel.hidden = headings.length === 0;
+    for (const heading of headings) {
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.textContent = heading.textContent;
+      jump.addEventListener('click', () => {
+        if (heading.closest('#bio-body[hidden]')) $('bio-short').click();
+        if (!readerDesktop.matches) planPanel.open = false;
+        focusReaderHeading(heading);
+      });
+      planPanel.querySelector('nav').append(jump);
+    }
+  }
+
+  const aside = theory.querySelector('.reader-aside');
+  if (currentUrl) {
+    const controls = content.querySelector('[data-study-question]');
+    if (controls) {
+      const card = flashcardData.find(item => flashcardTheory[item.questionId] === currentUrl);
+      const review = document.createElement('section');
+      review.className = 'reader-study';
+      review.innerHTML = '<h2>Изученность</h2>';
+      review.append(controls);
+      if (card) {
+        const link = document.createElement('a');
+        link.className = 'reader-card-link';
+        link.href = '#cards/' + card.questionId.split('/').slice(0, 2).join('/');
+        link.textContent = 'К карточкам темы →';
+        review.append(link);
+      }
+      aside.append(review);
+    }
+    content.insertAdjacentHTML('beforeend', readerNeighbors(previousNext, currentUrl));
+  }
+  syncReaderDisclosures();
+
+  const active = theory.querySelector('.reader-outline [aria-current]');
+  if (active && readerDesktop.matches) {
+    const list = active.closest('nav');
+    list.scrollTop += active.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
+  }
+  for (const button of theory.querySelectorAll('[data-theory-section]')) {
+    button.addEventListener('click', () => {
+      if (!readerDesktop.matches) button.closest('details').open = false;
+      focusReaderHeading($(`theory-section-${button.dataset.theorySection}`));
+    });
+  }
+}
+
+function focusReaderHeading(heading) {
+  heading.tabIndex = -1;
+  heading.focus({preventScroll: true});
+  heading.scrollIntoView();
+}
+
+function theoryQuestionUrl(subject, lesson, section) {
+  return `#${subject.id}/theory/${lesson.id}/${section.id}`;
+}
+
+function renderTheory(subject, lesson, question) {
   if (subject.id === 'biochemistry') return renderBio(lesson);
   const exam = isExamLesson(subject, lesson);
   const testId = exam ? lesson.testId : lesson.id;
   const testUrl = `#${subject.id}/tests/${testId}`;
-  const questionUrl = section => `#${subject.id}/theory/${lesson.id}/${section.id}`;
+  const hasTest = quizzes[subject.id]?.some(topic => topic.id === testId);
+  const entries = (group) => group.sections.map((section, index) => ({
+    title: section.title,
+    number: section.number,
+    id: section.id ?? index,
+    url: section.id ? theoryQuestionUrl(subject, group, section) : undefined
+  }));
   theory.innerHTML = `
-    <a class="back" href="#${subject.id}">← ${subject.name}</a>
-    <h1 tabindex="-1">${lesson.title}</h1>
-    <p class="theory-description">${lesson.description}</p>
-    ${lesson.examSource ? `<p><a href="${lesson.examSource.url}">${lesson.examSource.label}</a></p>` : ''}
-    ${testId ? `<a class="secondary-button" href="${testUrl}">Перейти к тесту</a>` : ''}
-    <nav class="theory-contents" aria-label="${exam ? 'Экзаменационные вопросы' : 'Содержание урока'}">
-      <h2>${exam ? 'Вопросы' : 'Содержание'}</h2>
-      <ol>${lesson.sections.map((section, index) => `
-        <li${exam ? ` value="${section.number}"` : ''}>
-          <button type="button" data-theory-section="${section.id ?? index}">${section.title}</button>
-          ${section.status ? `<small> · ${section.status}</small>` : ''}
-        </li>`).join('')}</ol>
-    </nav>
+    <div class="reader-crumbs">
+      <a class="back" href="#${subject.id}">← ${subject.name}</a>
+      ${question ? `<a class="back" href="#${subject.id}/theory/${lesson.id}">${lesson.title}</a>` : ''}
+    </div>
+    ${question ? '' : `<h1 tabindex="-1">${lesson.title}</h1>
+      <p class="theory-description">${lesson.description}</p>`}
     <article>
-      ${lesson.sections.map((section, index) => `
-        <section class="theory-section">
-          <h2 id="theory-section-${section.id ?? index}" tabindex="-1">${exam ? `${section.number}. ` : ''}${section.title}</h2>
+      ${(question ? [question] : lesson.sections).map((section, index) => {
+        const tag = question ? 'h1' : 'h2';
+        return `<section class="theory-section">
+          <${tag} id="theory-section-${section.id ?? index}" tabindex="-1">${exam ? `${section.number}. ` : ''}${section.title}</${tag}>
+          ${!question && section.id ? `<a class="question-permalink" href="${theoryQuestionUrl(subject, lesson, section)}">Открыть отдельно →</a>` : ''}
           ${section.body}
-          ${exam && section.id && section.status === 'Ответ готов' ? studyControls(questionUrl(section)) : ''}
-        </section>`).join('')}
+          ${exam && section.id && section.status === 'Ответ готов' ? studyControls(theoryQuestionUrl(subject, lesson, section)) : ''}
+        </section>`;
+      }).join('')}
     </article>
-    ${testId ? `<p><a class="primary-button" href="${testUrl}">Пройти тест</a></p>` : ''}
-    ${lesson.sources.length ? `<section class="theory-sources">
+    ${hasTest ? `<p><a class="secondary-button" href="${testUrl}">Перейти к тесту</a></p>` : ''}
+    ${lesson.examSource || lesson.sources.length ? `<section class="theory-sources">
       <h2>Источники</h2>
-      <ul>${lesson.sources.map(source => `<li><a href="${source.url}">${source.label}</a></li>`).join('')}</ul>
+      <ul>${lesson.examSource ? `<li><a href="${lesson.examSource.url}">${lesson.examSource.label}</a></li>` : ''}
+        ${lesson.sources.map(source => `<li><a href="${source.url}">${source.label}</a></li>`).join('')}</ul>
     </section>` : ''}`;
-  for (const button of theory.querySelectorAll('[data-theory-section]')) {
-    button.addEventListener('click', () => {
-      const heading = $(`theory-section-${button.dataset.theorySection}`);
-      heading.focus({preventScroll: true});
-      heading.scrollIntoView();
-    });
-  }
+  mountReader(entries(lesson), question ? theoryQuestionUrl(subject, lesson, question) : '', {
+    plan: Boolean(question),
+    previousNext: question && theoryLessons[subject.id].includes(lesson)
+      ? theoryLessons[subject.id].flatMap(entries) : undefined
+  });
   drawTheoryGraphs(theory);
 }
 
