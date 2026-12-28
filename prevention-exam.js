@@ -97,7 +97,8 @@ const preventionExamLessons = [
     const answer = preventionEpidemiologyAnswers[number] ?? preventionDepositAnswers[number] ??
       preventionProfessionalHygieneAnswers[number] ?? preventionCariesRiskAnswers[number] ??
       preventionIndividualHygieneAnswers[number] ?? preventionPrimaryPreventionAnswers[number] ??
-      preventionOcclusionDevelopmentAnswers[number] ?? preventionExogenousPreventionAnswers[number];
+      preventionOcclusionDevelopmentAnswers[number] ?? preventionExogenousPreventionAnswers[number] ??
+      preventionHygieneEducationAnswers[number];
     return {
       id: `prevention-${number}`,
       number,
@@ -117,6 +118,7 @@ const preventionExamLessons = [
     37: preventionIndividualHygieneSources,
     44: preventionPrimaryPreventionSources,
     48: preventionOcclusionDevelopmentSources,
-    58: preventionExogenousPreventionSources
+    58: preventionExogenousPreventionSources,
+    63: preventionHygieneEducationSources
   }[first] ?? []
 }));
