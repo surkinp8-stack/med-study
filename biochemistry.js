@@ -670,6 +670,10 @@ const bioFlags = new Set();
 function bioHas(key) {
   try {return localStorage.getItem('medlab.bio.'+key)==='1'} catch {return bioFlags.has(key)}
 }
+function bioSet(key, value) {
+  if(value) bioFlags.add(key); else bioFlags.delete(key);
+  try {localStorage.setItem('medlab.bio.'+key,value?'1':'0')} catch {}
+}
 function bioPage(id) {
   const topic = bioTopics.find(t=>t.id===id);
   if(topic) return topic;
@@ -696,7 +700,8 @@ function renderBio(page) {
         const [label,url]=bioRefs[i];
         return url ? `<p><a href="${url}">${label}</a></p>` : `<p>${label}</p>`;
       }).join('')}</details>
-      <div class="bio-nav"><button data-flag="done${n}">Изучено</button>
+      ${studyControls(bioBase+'q'+n)}
+      <div class="bio-nav">
       ${neighbors.filter(i=>bioAnswers[i]).map(i=>link('q'+i,i<n?'← № '+i:'№ '+i+' →')).join('')}</div></article>${nav}`;
     if (answer.html.includes('<h3>')) {
       const body=$('bio-body');
@@ -727,8 +732,7 @@ function renderBio(page) {
       btn.setAttribute('aria-pressed',bioHas(key));
       btn.onclick=()=>{
         const val=!bioHas(key);
-        if(val) bioFlags.add(key); else bioFlags.delete(key);
-        try {localStorage.setItem('medlab.bio.'+key,val?'1':'0')} catch {}
+        bioSet(key,val);
         btn.setAttribute('aria-pressed',val);
       };
     });

@@ -15,6 +15,7 @@ function renderTheory(subject, lesson) {
   const exam = isExamLesson(subject, lesson);
   const testId = exam ? lesson.testId : lesson.id;
   const testUrl = `#${subject.id}/tests/${testId}`;
+  const questionUrl = section => `#${subject.id}/theory/${lesson.id}/${section.id}`;
   theory.innerHTML = `
     <a class="back" href="#${subject.id}">← ${subject.name}</a>
     <h1 tabindex="-1">${lesson.title}</h1>
@@ -34,6 +35,7 @@ function renderTheory(subject, lesson) {
         <section class="theory-section">
           <h2 id="theory-section-${section.id ?? index}" tabindex="-1">${exam ? `${section.number}. ` : ''}${section.title}</h2>
           ${section.body}
+          ${exam && section.id && section.status === 'Ответ готов' ? studyControls(questionUrl(section)) : ''}
         </section>`).join('')}
     </article>
     ${testId ? `<p><a class="primary-button" href="${testUrl}">Пройти тест</a></p>` : ''}

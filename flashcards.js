@@ -11,93 +11,161 @@ function loadFlashcardProgress() {
   return temporaryFlashcardProgress;
 }
 
-function saveFlashcardRating(id, expectedReviews, rating) {
+function saveFlashcardRating(card, expectedReviews, rating) {
   function save() {
     const current = loadFlashcardProgress();
-    const updated = rateFlashcard(current, id, expectedReviews, rating, Date.now());
+    if (!questionStudied(flashcardTheory[card.questionId])) return;
+    const updated = rateFlashcard(current, card.id, expectedReviews, rating, Date.now());
     if (updated === current) return;
     if (!flashcardStorageUnavailable) {
       try {
         localStorage.setItem(flashcardKey, JSON.stringify(updated));
-        return;
+        return true;
       } catch {
         flashcardStorageUnavailable = true;
       }
     }
     temporaryFlashcardProgress = updated;
+    return true;
   }
   // Serialize re-read/write across tabs when the browser supports Web Locks.
   if (navigator.locks) return navigator.locks.request(flashcardKey, save);
-  save();
+  return save();
+}
+
+function flashcardTopicChoices(subjectId) {
+  const lessons = subjectId === 'biochemistry'
+    ? bioTopics.map(topic => ({
+      ...topic, id: topic.id === 't1' ? 'amino-acids-proteins' : topic.id, lessonId: topic.id
+    }))
+    : (theoryLessons[subjectId] ?? []).map(lesson => ({...lesson, lessonId: lesson.id}));
+  const topics = new Map(lessons.map(({id, title, lessonId}) => [
+    id, {title, url: `#${subjectId}/theory/${lessonId}`}
+  ]));
+  for (const [id, title] of Object.entries(flashcardTopics[subjectId] ?? {})) {
+    const card = flashcardData.find(card => card.subject === subjectId && card.topic === id);
+    topics.set(id, {title, url: topics.get(id)?.url ?? flashcardTheory[card?.questionId] ?? `#${subjectId}`});
+  }
+  return topics;
 }
 
 function mountFlashcards(root, subjectId, topicId) {
-  const subject = subjects.find(item => item.id === subjectId);
-  const selectedSubject = subject ?? subjects.find(item => item.id === 'biochemistry');
-  const topics = flashcardTopics[selectedSubject.id] ?? {};
-  const topic = Object.hasOwn(topics, topicId) ? topicId : '';
-  const cards = flashcardData.filter(card => card.subject === selectedSubject.id && (!topic || card.topic === topic));
+  const subject = subjects.find(item => item.id === subjectId) ?? subjects[0];
+  const topics = flashcardTopicChoices(subject.id);
+  const topic = topics.get(topicId);
+  const prepared = flashcardData.filter(card => card.subject === subject.id && (!topic || card.topic === topicId));
+  const questionsUrl = topic?.url ?? (subject.id === 'biochemistry' ? bioBase + 'exam' : `#${subject.id}`);
   const options = (entries, selection) => entries.map(([id, name]) =>
     `<option value="${id}" ${id === selection ? 'selected' : ''}>${name}</option>`).join('');
-  root.innerHTML = `
-    <a class="back" href="#${subject?.id ?? ''}">← ${subject?.name ?? 'Все дисциплины'}</a>
-    <h1 tabindex="-1">Карточки</h1>
-    <div class="flashcard-filters">
-      <label>Дисциплина<select name="card-subject">${options(subjects.map(item => [
-        item.id, item.name + (Object.hasOwn(flashcardTopics, item.id) ? '' : ' · пока без карточек')
-      ]), selectedSubject.id)}</select></label>
-      <label>Тема<select name="card-topic" ${Object.keys(topics).length ? '' : 'disabled'}>
-        ${options([['', Object.keys(topics).length ? 'Все темы с карточками' : 'Нет тем'], ...Object.entries(topics)], topic)}
-      </select></label>
-    </div>
-    ${cards.length ? '<p class="flashcard-counts" role="status"></p>' : ''}
-    <div class="practice-card flashcard-prompt"></div>
-    <p class="flashcard-storage" role="status"></p>`;
 
-  const panel = root.querySelector('.flashcard-prompt');
+  root.innerHTML = `
+    <nav class="flashcard-crumbs" aria-label="Навигация по карточкам">
+      <a href="#">Дисциплины</a><span aria-hidden="true">/</span><a href="#${subject.id}">${subject.name}</a>
+      <span aria-hidden="true">/</span><span aria-current="page">Карточки</span>
+    </nav>
+    <div class="flashcard-heading">
+      <div><h1 tabindex="-1">${topic?.title ?? 'Карточки'}</h1>
+        ${topic ? '' : `<p>${subject.name}</p>`}</div>
+      <p class="flashcard-counts" role="status"></p>
+    </div>
+    <div class="flashcard-layout">
+      <div class="flashcard-stage">
+        <div class="flashcard-session">
+          <span>Сессия</span><progress aria-label="Прогресс сессии" max="1" value="0"></progress>
+        </div>
+        <div class="flashcard-panel"></div>
+        <p class="flashcard-storage" role="status"></p>
+      </div>
+      <aside class="flashcard-sidebar" aria-label="Статистика и выбор темы">
+        <div class="flashcard-today">
+          <h2>Сегодня</h2>
+          <dl><div><dt>К повторению</dt><dd data-count="due">0</dd></div>
+            <div><dt>Новых</dt><dd data-count="fresh">0</dd></div>
+            <div><dt>Оценок</dt><dd data-count="today">0</dd></div></dl>
+        </div>
+        <div class="flashcard-filters">
+          <label>Дисциплина<select name="card-subject">${options(subjects.map(item => [item.id, item.name]), subject.id)}</select></label>
+          <label>Тема<select name="card-topic" ${topics.size ? '' : 'disabled'}>
+            ${options([['', topics.size ? 'Все темы' : 'Нет тем'], ...Array.from(topics, ([id, entry]) => [id, entry.title])], topicId)}
+          </select></label>
+        </div>
+      </aside>
+    </div>`;
+
+  const panel = root.querySelector('.flashcard-panel');
+  const progressBar = root.querySelector('progress');
+  const countsLine = root.querySelector('.flashcard-counts');
+  const storageLine = root.querySelector('.flashcard-storage');
   const subjectSelect = root.querySelector('[name="card-subject"]');
   const topicSelect = root.querySelector('[name="card-topic"]');
   subjectSelect.addEventListener('change', () => { location.hash = `cards/${subjectSelect.value}`; });
   topicSelect.addEventListener('change', () => {
-    location.hash = `cards/${selectedSubject.id}${topicSelect.value ? '/' + topicSelect.value : ''}`;
+    location.hash = `cards/${subject.id}${topicSelect.value ? '/' + topicSelect.value : ''}`;
   });
 
   let timer;
   let active = true;
   let currentCard;
   let currentReviews;
+  let sessionReviews = 0;
   let saving = false;
 
   function update(focus = false) {
     clearTimeout(timer);
     const now = Date.now();
     const progress = loadFlashcardProgress();
+    const cards = studiedFlashcards(prepared);
     const {card, counts, nextTime} = flashcardQueue(cards, progress, now);
-    const countsLine = root.querySelector('.flashcard-counts');
-    const summary = `К повторению сегодня: ${counts.due} · Новых: ${counts.fresh} · Оценок сегодня: ${counts.today}`;
-    if (countsLine && countsLine.textContent !== summary) countsLine.textContent = summary;
-    root.querySelector('.flashcard-storage').textContent = flashcardStorageUnavailable
+    const summary = `Подготовлено ${prepared.length} · Доступно ${cards.length}`;
+    if (countsLine.textContent !== summary) countsLine.textContent = summary;
+    for (const count of root.querySelectorAll('[data-count]')) {
+      count.textContent = counts[count.dataset.count];
+    }
+    const waiting = cards.filter(item => {
+      const record = progress.cards[item.id];
+      return record?.dueDay === null && record.repeatAt > now && record.repeatAfter > progress.reviews;
+    }).length;
+    progressBar.max = sessionReviews + counts.due + counts.fresh + waiting || 1;
+    progressBar.value = sessionReviews;
+    progressBar.parentElement.hidden = cards.length === 0;
+    storageLine.textContent = flashcardStorageUnavailable
       ? 'Хранилище недоступно. Прогресс сохранится до закрытия или перезагрузки страницы.' : '';
 
     const reviews = progress.cards[card?.id]?.reviews ?? 0;
-    const keepCard = currentCard && (progress.cards[currentCard.id]?.reviews ?? 0) === currentReviews;
+    const keepCard = currentCard && cards.includes(currentCard)
+      && (progress.cards[currentCard.id]?.reviews ?? 0) === currentReviews;
     if (focus || !keepCard) {
       const restoreFocus = focus || panel.contains(document.activeElement);
       currentCard = card;
       currentReviews = reviews;
       if (card) {
+        const [cardSubject, cardTopic, question] = card.questionId.split('/');
         panel.innerHTML = `
-          <h2 tabindex="-1"></h2>
-          <div class="practice-actions"><button type="button" class="primary-button">Показать ответ</button></div>`;
+          <article class="flashcard-prompt">
+            <div class="flashcard-meta"><span>${subject.name}</span><span class="flashcard-chip">Вспомни</span></div>
+            <h2 tabindex="-1"></h2>
+            <p class="flashcard-hint">Попробуй ответить своими словами.</p>
+            <a class="flashcard-theory" href="#${cardSubject}/theory/${cardTopic}/${question}">К теории</a>
+          </article>
+          <button type="button" class="flashcard-reveal" aria-keyshortcuts="Enter">Показать ответ</button>`;
         panel.querySelector('h2').textContent = card.front;
-        panel.querySelector('button').addEventListener('click', () => reveal(card, reviews), {once: true});
+        panel.querySelector('.flashcard-reveal').addEventListener('click', () => reveal(card, reviews), {once: true});
       } else {
         const nextDay = cards.map(item => progress.cards[item.id]?.dueDay).filter(Boolean).sort()[0];
-        const heading = !cards.length ? 'Карточек пока нет' : Number.isFinite(nextTime) ? 'Скоро повтор' : 'На сегодня всё';
-        const message = !cards.length ? 'Выбери другую дисциплину.'
-          : Number.isFinite(nextTime) ? 'Карточка появится автоматически после короткой паузы.'
-          : nextDay ? `Следующее повторение — ${formatDay(nextDay)}.` : '';
-        panel.innerHTML = `<h2 tabindex="-1">${heading}</h2><p>${message}</p>`;
+        let heading = 'На сегодня всё';
+        let message = nextDay ? `Следующее повторение — ${formatDay(nextDay)}.` : '';
+        if (!cards.length) {
+          heading = prepared.length ? 'Сначала отметь вопрос изученным' : 'Карточки пока готовятся';
+          message = prepared.length ? 'Открой ответ в теории и нажми «Отметить изученным».'
+            : 'Отмечай изученные вопросы в теории. Когда для них появятся карточки, они откроются здесь.';
+        } else if (Number.isFinite(nextTime)) {
+          heading = 'Скоро повтор';
+          message = 'Карточка появится автоматически после короткой паузы.';
+        }
+        panel.innerHTML = `<article class="flashcard-prompt flashcard-empty">
+          <h2 tabindex="-1">${heading}</h2><p>${message}</p>
+          ${cards.length ? '' : `<a class="flashcard-theory" href="${questionsUrl}">Перейти к вопросам</a>`}
+        </article>`;
       }
       if (restoreFocus) panel.querySelector('h2').focus();
     }
@@ -123,26 +191,31 @@ function mountFlashcards(root, subjectId, topicId) {
   }
 
   function reveal(card, reviews) {
-    panel.querySelector('.practice-actions').remove();
-    const [subject, topic, question] = card.questionId.split('/');
-    panel.insertAdjacentHTML('beforeend', `
-      <p class="flashcard-answer" tabindex="-1"></p>
-      <a class="flashcard-theory" href="#${subject}/theory/${topic}/${question}">К теории ↗</a>
-      <div class="flashcard-ratings" role="group" aria-label="Как вспомнился ответ?">
-        ${Object.entries(flashcardRatings).map(([rating, label]) => `
-          <button type="button" class="secondary-button" data-rating="${rating}">${label}<span></span></button>`).join('')}
+    panel.querySelector('.flashcard-reveal').remove();
+    const prompt = panel.querySelector('.flashcard-prompt');
+    prompt.classList.add('flashcard-open');
+    prompt.querySelector('.flashcard-chip').textContent = 'Ответ открыт';
+    prompt.querySelector('.flashcard-hint').remove();
+    prompt.querySelector('.flashcard-theory').insertAdjacentHTML('beforebegin', `
+      <div class="flashcard-answer">
+        <h3 tabindex="-1">Ответ</h3><p></p>
       </div>`);
-    const answer = panel.querySelector('.flashcard-answer');
-    answer.textContent = card.back;
+    panel.insertAdjacentHTML('beforeend', `
+      <div class="flashcard-ratings" role="group" aria-label="Как вспомнился ответ?">
+        ${Object.entries(flashcardRatings).map(([rating, label], index) => `
+          <button type="button" data-rating="${rating}" aria-keyshortcuts="${index + 1}">${label}<span></span></button>`).join('')}
+      </div>`);
+    prompt.querySelector('.flashcard-answer p').textContent = card.back;
     updateRatingDates(loadFlashcardProgress(), Date.now());
-    answer.focus();
+    prompt.querySelector('.flashcard-answer h3').focus();
+
     for (const button of panel.querySelectorAll('[data-rating]')) {
       button.addEventListener('click', async () => {
         if (saving || currentCard !== card || currentReviews !== reviews) return;
         saving = true;
         panel.querySelectorAll('[data-rating]').forEach(control => { control.disabled = true; });
         try {
-          await saveFlashcardRating(card.id, reviews, button.dataset.rating);
+          if (await saveFlashcardRating(card, reviews, button.dataset.rating)) sessionReviews++;
         } finally {
           saving = false;
           if (active) update(true);
@@ -152,21 +225,38 @@ function mountFlashcards(root, subjectId, topicId) {
   }
 
   function onStorage(event) {
-    if (event.key === flashcardKey || event.key === null) update();
+    if (event.key === flashcardKey || isStudyStorageKey(event.key)) update();
   }
 
   function onVisibilityChange() {
     if (!document.hidden) update();
   }
 
+  function onShortcut(event) {
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey ||
+        event.metaKey || event.shiftKey || event.target.closest('input, select, textarea, [contenteditable]') ||
+        location.hash.slice(1).split('/')[0] !== 'cards') return;
+
+    const revealButton = panel.querySelector('.flashcard-reveal');
+    const ratings = panel.querySelectorAll('[data-rating]');
+    const button = event.key === 'Enter' && !event.target.closest('a, button') ? revealButton
+      : /^[1-4]$/.test(event.key) ? ratings[Number(event.key) - 1] : undefined;
+    if (button && !button.disabled) {
+      event.preventDefault();
+      button.click();
+    }
+  }
+
   update();
   window.addEventListener('storage', onStorage);
   document.addEventListener('visibilitychange', onVisibilityChange);
+  document.addEventListener('keydown', onShortcut);
   root.querySelector('h1').focus({preventScroll: true});
   return () => {
     active = false;
     clearTimeout(timer);
     window.removeEventListener('storage', onStorage);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    document.removeEventListener('keydown', onShortcut);
   };
 }

@@ -5,12 +5,23 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 process.env.TZ = 'America/New_York';
-const context = vm.createContext({assert});
-for (const file of ['flashcard-data.js', 'flashcard-schedule.js']) {
+const flags = new Map();
+const context = vm.createContext({
+  assert,
+  localStorage: {
+    getItem: key => flags.get(key) ?? null,
+    setItem: (key, value) => flags.set(key, value),
+    removeItem: key => flags.delete(key)
+  },
+  bioBase: '#biochemistry/theory/',
+  bioHas: key => flags.get('medlab.bio.' + key) === '1',
+  bioSet: (key, value) => flags.set('medlab.bio.' + key, value ? '1' : '0')
+});
+for (const file of ['flashcard-data.js', 'flashcard-schedule.js', 'study-progress.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
 }
 
-test('pilot IDs, rating intervals, relearning, local day, and stored progress', () => {
+test('pilot eligibility, stable IDs, rating intervals, relearning and stored progress', () => {
   vm.runInContext(`
     const now = +new Date('2026-03-07T23:59:50');
     const [first, second, third, fourth] = flashcardData;
@@ -26,6 +37,27 @@ test('pilot IDs, rating intervals, relearning, local day, and stored progress', 
       assert.ok(flashcardTheory[card.questionId].startsWith('#' + card.subject + '/theory/'));
       assert.ok(flashcardTopics[card.subject][card.topic]);
     }
+
+    const q1 = '#biochemistry/theory/q1';
+    const q2 = '#biochemistry/theory/q2';
+    const q6 = '#biochemistry/theory/q6';
+    assert.equal(studiedFlashcards(flashcardData).length, 0);
+    localStorage.setItem('medlab.bio.done1', '1');
+    assert.equal(studiedFlashcards(flashcardData).length, 6);
+    setQuestionStudied(q2, true);
+    assert.equal(studiedFlashcards(flashcardData).length, 13);
+    setQuestionStudied(q1, false);
+    assert.equal(studiedFlashcards(flashcardData).length, 7);
+    setQuestionStudied(q6, true);
+    assert.equal(studiedFlashcards(flashcardData).length, 7);
+    setQuestionStudied(q1, true);
+    assert.equal(studiedFlashcards(flashcardData).length, 13);
+    const tones = '#physiology/theory/cardiovascular/heart-sounds';
+    const output = '#physiology/theory/cardiovascular/cardiac-output';
+    setQuestionStudied(tones, true);
+    assert.equal(questionStudyKey(tones), 'medlab.study.v1/physiology/cardiovascular/heart-sounds');
+    assert.equal(questionStudied(tones), true);
+    assert.equal(questionStudied(output), false);
 
     let progress = parseFlashcardProgress(null);
     assert.deepEqual(queue(progress).counts, {due: 0, fresh: 32, today: 0});

@@ -116,12 +116,14 @@ function route(event) {
   const module = simulations[subject?.id];
   const showSimulation = Boolean(module && sectionId === module.id && !testId);
   const showTests = Boolean(subject && sectionId === 'tests' && !testId);
-  const lesson = sectionId === 'theory' && !rest.length
+  const theoryLesson = sectionId === 'theory' && rest.length <= 1
     ? theoryLessons[subject?.id]?.find(item => item.id === testId)
       ?? (subject?.id === 'biochemistry' && testId ? bioPage(testId) : undefined)
       ?? (subject?.id === 'microbiology' ? microbiologyLessons.find(item => item.id === testId) : undefined)
       ?? (subject?.id === 'physiology' ? physiologyExamLessons.find(item => item.legacyIds.includes(testId)) : undefined)
     : undefined;
+  const question = rest.length === 1 && theoryLesson?.sections?.find(section => section.id === rest[0]);
+  const lesson = !rest.length || question ? theoryLesson : undefined;
   const showTheory = Boolean(lesson);
   const topicId = sectionId === 'tests' ? testId : !testId ? sectionId : undefined;
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
@@ -146,7 +148,13 @@ function route(event) {
   } else if (showTheory) {
     document.title = `${lesson.title} — MedLab`;
     renderTheory(subject, lesson);
-    theory.querySelector('h1').focus({preventScroll: true});
+    theory.querySelectorAll('[data-study-question]').forEach(updateStudyControls);
+    const heading = question ? $(`theory-section-${question.id}`) : theory.querySelector('h1');
+    heading.focus({preventScroll: true});
+    if (question) {
+      heading.scrollIntoView();
+      return;
+    }
   } else if (showSimulation) {
     document.title = `${module.title} — MedLab`;
     stopSimulation = module.mount(simulation, subject);
@@ -169,6 +177,21 @@ function route(event) {
   }
   window.scrollTo(0, 0);
 }
+
+theory.addEventListener('click', event => {
+  const button = event.target.closest('.study-controls button');
+  if (!button) return;
+  const controls = button.closest('[data-study-question]');
+  const url = controls.dataset.studyQuestion;
+  setQuestionStudied(url, !questionStudied(url));
+  updateStudyControls(controls);
+});
+
+window.addEventListener('storage', event => {
+  if (!theory.hidden && isStudyStorageKey(event.key)) {
+    theory.querySelectorAll('[data-study-question]').forEach(updateStudyControls);
+  }
+});
 
 function practiceHeader(subject, topic) {
   const exam = subject.id === 'physiology';

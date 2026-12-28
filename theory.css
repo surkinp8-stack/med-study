@@ -245,3 +245,25 @@
   display: block;
   color: var(--accent);
 }
+
+.study-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 18px;
+}
+
+.study-controls button {
+  min-height: 44px;
+}
+
+.study-controls button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.study-controls [role="status"] {
+  color: var(--muted);
+  font-size: .875rem;
+}
