@@ -7,8 +7,10 @@
 # MedLab · Карточки
 
 <!-- BEGIN FLASHCARD TOTALS -->
-- Подготовлено карточек — 751. Покрытие — 75 из 598 вопросов MedLab.
+- Подготовлено карточек — 778. Покрытие — 80 из 598 вопросов MedLab.
 <!-- END FLASHCARD TOTALS -->
+
+- Биохимия, тема 9 «Обмен белков и аминокислот»: 27 карточек по № 71–75 (5, 11, 4, 3, 4). Источник — ответы в biochemistry-aminoacids.js, формулировки в biochemistry.js. Колода #cards/biochemistry/t9.
 
 - Биохимия, тема 7 «Липиды и липидный обмен», первая часть. Источник — готовые ответы № 46–50 в biochemistry-lipids.js. Колода #cards/biochemistry/t7.
 - Биохимия, тема 6 «Углеводы и углеводный обмен», завершена. Источник — готовые ответы № 34–45 в biochemistry-carbohydrates.js. Колода #cards/biochemistry/t6.
