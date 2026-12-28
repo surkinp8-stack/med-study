@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -6,22 +7,30 @@ const test = require('node:test');
 
 process.env.TZ = 'America/New_York';
 const flags = new Map();
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const context = vm.createContext({
   assert,
+  matchMedia: () => ({addEventListener() {}}),
+  document: {addEventListener() {}},
+  window: {addEventListener() {}},
   localStorage: {
     getItem: key => flags.get(key) ?? null,
     setItem: (key, value) => flags.set(key, value),
     removeItem: key => flags.delete(key)
-  },
-  bioBase: '#biochemistry/theory/',
-  bioHas: key => flags.get('medlab.bio.' + key) === '1',
-  bioSet: (key, value) => flags.set('medlab.bio.' + key, value ? '1' : '0')
+  }
 });
-for (const file of ['flashcard-data.js', 'flashcard-schedule.js', 'study-progress.js']) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
+for (const [, file] of read('index.html').matchAll(/<script defer src="([^?"]+)/g)) {
+  if (file === 'app.js') break;
+  vm.runInContext(read(file), context, {filename: file});
 }
 
-test('pilot eligibility, stable IDs, rating intervals, relearning and stored progress', () => {
+test('topic 1 coverage, stable IDs, eligibility, and persisted reviews', () => {
+  const legacyCards = vm.runInContext('JSON.stringify(flashcardData.slice(0, 32))', context);
+  // Serialized pilot data at 88e6187, including all IDs and both sides of each card.
+  assert.equal(JSON.parse(legacyCards).length, 32);
+  assert.equal(createHash('sha256').update(legacyCards).digest('hex'),
+    '84c07dd08e6d4bda53af380f5660f22e8208fd9927d49914b037484502ce2436');
   vm.runInContext(`
     const now = +new Date('2026-03-07T23:59:50');
     const [first, second, third, fourth] = flashcardData;
@@ -29,13 +38,29 @@ test('pilot eligibility, stable IDs, rating intervals, relearning and stored pro
     const rate = (progress, card, rating, time = now) =>
       rateFlashcard(progress, card.id, progress.cards[card.id]?.reviews ?? 0, rating, time);
 
-    assert.equal(flashcardData.length, 32);
-    assert.equal(new Set(flashcardData.map(card => card.id)).size, 32);
-    assert.equal(Object.keys(flashcardTheory).length, 5);
+    const expectedCounts = [6, 7, 8, 7, 7, 11, 10, 10, 10, 17, 14];
+    assert.equal(flashcardData.length, 107);
+    assert.equal(new Set(flashcardData.map(card => card.id)).size, flashcardData.length);
+    const covered = [...new Set(flashcardData.map(card => card.questionId))];
+    assert.deepEqual(covered, Object.keys(flashcardTheory));
+    assert.equal(bioNumbers.length, 120);
+    const examQuestions = subjects.filter(subject => subject.id !== 'biochemistry')
+      .flatMap(subject => (theoryLessons[subject.id] ?? []).filter(lesson => isExamLesson(subject, lesson)))
+      .flatMap(lesson => lesson.sections);
+    assert.equal(bioNumbers.filter(number => bioAnswers[number]).length
+      + examQuestions.filter(question => question.status === 'Ответ готов').length, 598);
+    assert.deepEqual(covered.map(id => flashcardTheory[id]), bioTopics[0].numbers.map(number => bioBase + 'q' + number));
+    assert.equal(covered.length, 11);
     for (const card of flashcardData) {
       assert.ok(card.id.startsWith(card.questionId + '/'));
       assert.ok(flashcardTheory[card.questionId].startsWith('#' + card.subject + '/theory/'));
       assert.ok(flashcardTopics[card.subject][card.topic]);
+    }
+    for (const [index, id] of covered.entries()) {
+      const url = flashcardTheory[id];
+      assert.equal(bioPage(url.slice(bioBase.length)).id, 'q' + (index + 1));
+      assert.equal(questionStudyKey(url), 'medlab.bio.done' + (index + 1));
+      assert.equal(flashcardData.filter(card => card.questionId === id).length, expectedCounts[index]);
     }
 
     const q1 = '#biochemistry/theory/q1';
@@ -48,10 +73,24 @@ test('pilot eligibility, stable IDs, rating intervals, relearning and stored pro
     assert.equal(studiedFlashcards(flashcardData).length, 13);
     setQuestionStudied(q1, false);
     assert.equal(studiedFlashcards(flashcardData).length, 7);
-    setQuestionStudied(q6, true);
+    localStorage.setItem('medlab.bio.done6', '1');
+    let eligible = studiedFlashcards(flashcardData);
+    assert.equal(eligible.length, 18);
+    const newCard = eligible.find(card => flashcardTheory[card.questionId] === q6);
+    const stored = JSON.stringify(rate(emptyFlashcardProgress(), newCard, 'good'));
+    localStorage.setItem(flashcardKey, stored);
+    setQuestionStudied(q6, false);
     assert.equal(studiedFlashcards(flashcardData).length, 7);
+    assert.equal(localStorage.getItem('medlab.flashcards.v1'), stored);
+    setQuestionStudied(q6, true);
+    eligible = studiedFlashcards(flashcardData);
+    assert.equal(eligible.length, 18);
+    assert.ok(eligible.includes(newCard));
+    const restored = parseFlashcardProgress(localStorage.getItem(flashcardKey));
+    assert.equal(restored.version, 1);
+    assert.equal(restored.cards[newCard.id].reviews, 1);
     setQuestionStudied(q1, true);
-    assert.equal(studiedFlashcards(flashcardData).length, 13);
+    assert.equal(studiedFlashcards(flashcardData).length, 24);
     const tones = '#physiology/theory/cardiovascular/heart-sounds';
     const output = '#physiology/theory/cardiovascular/cardiac-output';
     setQuestionStudied(tones, true);
@@ -60,7 +99,7 @@ test('pilot eligibility, stable IDs, rating intervals, relearning and stored pro
     assert.equal(questionStudied(output), false);
 
     let progress = parseFlashcardProgress(null);
-    assert.deepEqual(queue(progress).counts, {due: 0, fresh: 32, today: 0});
+    assert.deepEqual(queue(progress).counts, {due: 0, fresh: 107, today: 0});
     assert.equal(queue(progress).card.id, first.id);
     assert.equal(queue(progress, now, []).card, undefined);
     progress = rate(progress, first, 'again');
@@ -83,9 +122,9 @@ test('pilot eligibility, stable IDs, rating intervals, relearning and stored pro
 
     const reloaded = parseFlashcardProgress(JSON.stringify(progress));
     const ordered = [...flashcardData].reverse().map(card => ({...card, front: 'edited'}));
-    assert.deepEqual(queue(reloaded, now, ordered).counts, {due: 1, fresh: 28, today: 4});
+    assert.deepEqual(queue(reloaded, now, ordered).counts, {due: 1, fresh: 103, today: 4});
     assert.equal(queue(reloaded, now, ordered).card.id, first.id);
-    assert.deepEqual(queue(reloaded, now + 10_000).counts, {due: 2, fresh: 28, today: 0});
+    assert.deepEqual(queue(reloaded, now + 10_000).counts, {due: 2, fresh: 103, today: 0});
     assert.deepEqual(queue(reloaded, now, [second]).counts, {due: 0, fresh: 0, today: 1});
     assert.equal(queue(reloaded, now, [second]).card, undefined);
     assert.equal(queue(reloaded, now + 10_000, [second]).card.id, second.id);
