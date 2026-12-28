@@ -26,11 +26,11 @@ for (const [, file] of read('index.html').matchAll(/<script defer src="([^?"]+)/
 }
 
 test('flashcard coverage, stable IDs, eligibility, and persisted reviews', () => {
-  const topic1Cards = vm.runInContext("JSON.stringify(flashcardData.filter(card => card.topic === 'amino-acids-proteins'))", context);
-  // All IDs and both sides of all 107 cards as published in 06617ae.
-  assert.equal(JSON.parse(topic1Cards).length, 107);
-  assert.equal(createHash('sha256').update(topic1Cards).digest('hex'),
-    '732e215eda872708ea4f2ccfb6ac7d385a0c51eca8dd76c4fd0a79399fbf5836');
+  const previousCards = vm.runInContext("JSON.stringify(flashcardData.filter(card => card.topic !== 't3'))", context);
+  // All IDs and both sides of all 181 cards as published in f290cc6.
+  assert.equal(JSON.parse(previousCards).length, 181);
+  assert.equal(createHash('sha256').update(previousCards).digest('hex'),
+    'eaf7d659f11c715be3c2de1bc58a9837f6ac2b32d81dd7781f7bc3331f9ba121');
   vm.runInContext(`
     const now = +new Date('2026-03-07T23:59:50');
     const topic1 = flashcardData.filter(card => card.topic === 'amino-acids-proteins');
@@ -39,9 +39,9 @@ test('flashcard coverage, stable IDs, eligibility, and persisted reviews', () =>
     const rate = (progress, card, rating, time = now) =>
       rateFlashcard(progress, card.id, progress.cards[card.id]?.reviews ?? 0, rating, time);
 
-    const expectedNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 82, 83, 84, 85, 87];
-    const expectedCounts = [6, 7, 8, 7, 7, 11, 10, 10, 10, 17, 14, 6, 13, 12, 5, 13, 5, 7, 13];
-    assert.equal(flashcardData.length, 181);
+    const expectedNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 82, 83, 84, 85, 87, 15, 16, 17, 18, 19, 20, 21, 22, 25];
+    const expectedCounts = [6, 7, 8, 7, 7, 11, 10, 10, 10, 17, 14, 6, 13, 12, 5, 13, 5, 7, 13, 8, 9, 6, 6, 9, 9, 10, 7, 11];
+    assert.equal(flashcardData.length, 256);
     assert.equal(new Set(flashcardData.map(card => card.id)).size, flashcardData.length);
     const covered = [...new Set(flashcardData.map(card => card.questionId))];
     assert.deepEqual(covered, Object.keys(flashcardTheory));
@@ -52,10 +52,13 @@ test('flashcard coverage, stable IDs, eligibility, and persisted reviews', () =>
     assert.equal(bioNumbers.filter(number => bioAnswers[number]).length
       + examQuestions.filter(question => question.status === 'Ответ готов').length, 598);
     assert.deepEqual(covered.map(id => flashcardTheory[id]), expectedNumbers.map(number => bioBase + 'q' + number));
-    assert.deepEqual(bioTopics[1].numbers, expectedNumbers.slice(11));
-    const topic2 = flashcardData.filter(card => card.topic === 't2');
-    assert.equal(topic2.length, 74);
-    assert.equal(flashcardTopicChoices('biochemistry').get('t2').url, '#biochemistry/theory/t2');
+    assert.deepEqual(bioTopics[1].numbers, expectedNumbers.slice(11, 19));
+    assert.deepEqual(bioTopics[2].numbers, expectedNumbers.slice(19));
+    assert.equal(flashcardData.filter(card => card.topic === 't2').length, 74);
+    assert.equal(flashcardData.filter(card => card.topic === 't3').length, 75);
+    const topicChoices = flashcardTopicChoices('biochemistry');
+    assert.equal(topicChoices.get('t2').url, '#biochemistry/theory/t2');
+    assert.equal(topicChoices.get('t3').url, '#biochemistry/theory/t3');
     for (const card of flashcardData) {
       assert.ok(card.id.startsWith(card.questionId + '/'));
       assert.ok(flashcardTheory[card.questionId].startsWith('#' + card.subject + '/theory/'));
@@ -70,11 +73,11 @@ test('flashcard coverage, stable IDs, eligibility, and persisted reviews', () =>
       assert.equal(flashcardData.filter(card => card.questionId === id).length, expectedCounts[index]);
       if (index >= 11) {
         localStorage.setItem(studyKey, '1');
-        const eligible = studiedFlashcards(topic2);
+        const eligible = studiedFlashcards(flashcardData);
         assert.equal(eligible.length, expectedCounts[index]);
         assert.ok(eligible.every(card => card.questionId === id));
         setQuestionStudied(url, false);
-        assert.equal(studiedFlashcards(topic2).length, 0);
+        assert.equal(studiedFlashcards(flashcardData).length, 0);
       }
     }
 
