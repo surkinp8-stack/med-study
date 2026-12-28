@@ -4,33 +4,73 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
+const {catalog, loadSite, planImport, readManifest} = require('../scripts/import-flashcards.cjs');
 
 process.env.TZ = 'America/New_York';
 const flags = new Map();
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const context = vm.createContext({
-  assert,
-  matchMedia: () => ({addEventListener() {}}),
-  document: {addEventListener() {}},
-  window: {addEventListener() {}},
+const context = loadSite(root, {
   localStorage: {
     getItem: key => flags.get(key) ?? null,
     setItem: (key, value) => flags.set(key, value),
     removeItem: key => flags.delete(key)
   }
 });
-for (const [, file] of read('index.html').matchAll(/<script defer src="([^?"]+)/g)) {
-  if (file === 'app.js') break;
-  vm.runInContext(read(file), context, {filename: file});
-}
+context.assert = assert;
+context.readyQuestions = catalog(context);
 
 test('flashcard coverage, stable IDs, eligibility, and persisted reviews', () => {
-  const previousCards = vm.runInContext("JSON.stringify(flashcardData.filter(card => card.topic !== 't3'))", context);
-  // All IDs and both sides of all 181 cards as published in f290cc6.
-  assert.equal(JSON.parse(previousCards).length, 181);
-  assert.equal(createHash('sha256').update(previousCards).digest('hex'),
-    'eaf7d659f11c715be3c2de1bc58a9837f6ac2b32d81dd7781f7bc3331f9ba121');
+  const {cards, covered} = vm.runInContext('({cards: flashcardData.length, covered: Object.keys(flashcardTheory).length})', context);
+  const manifest = readManifest(read('flashcard-data.js'));
+  const [firstBatch] = manifest;
+  const previous = vm.runInContext(`(() => {
+    const cards = flashcardData.slice(0, 256);
+    const ids = [...new Set(cards.map(card => card.questionId))];
+    const topics = [...new Set(cards.map(card => card.topic))];
+    return JSON.stringify({
+      flashcardData: cards,
+      flashcardTheory: Object.fromEntries(ids.map(id => [id, flashcardTheory[id]])),
+      flashcardTopics: {biochemistry: Object.fromEntries(topics.map(topic => [topic, flashcardTopics.biochemistry[topic]]))}
+    });
+  })()`, context);
+  // All original cards, topic names and theory links as published in 53939d5.
+  assert.equal(createHash('sha256').update(previous).digest('hex'),
+    '9b77c4f86ec34b3a8a5321ee150a344cde7032d81482f74a94f381b7e0c1b6bc');
+
+  const imported = manifest.flatMap(batch => batch.questions);
+  assert.equal(covered, 28 + imported.length);
+  assert.equal(cards, 256 + imported.reduce((total, question) => total + question.cards.length, 0));
+  const replay = planImport(root, firstBatch);
+  assert.deepEqual(replay, {changes: [], repeated: true, cards, covered, ready: context.readyQuestions.size});
+
+  const duplicate = structuredClone(firstBatch);
+  duplicate.questions[0].cards.push(duplicate.questions[0].cards[0]);
+  assert.throws(() => planImport(root, duplicate), /Дубликат карточки/);
+  const conflict = structuredClone(firstBatch);
+  conflict.questions[0].cards[0].back += ' Изменение.';
+  assert.throws(() => planImport(root, conflict), /Вопрос уже импортирован/);
+  const invalidRoute = structuredClone(firstBatch);
+  invalidRoute.questions[0].route = '#biochemistry/theory/q999';
+  assert.throws(() => planImport(root, invalidRoute), /Маршрут готового вопроса не найден/);
+
+  const physiologyRoutes = ['heart-sounds', 'cardiac-output'].map(id =>
+    context.readyQuestions.get('#physiology/theory/cardiovascular/' + id));
+  const physiology = {
+    subject: physiologyRoutes[0].subject,
+    topic: physiologyRoutes[0].topic,
+    title: physiologyRoutes[0].title,
+    questions: physiologyRoutes.map(({id, route, studyKey}) => ({
+      id, route, studyKey, cards: [{slug: 'example', front: 'Тестовый вопрос', back: 'Тестовый ответ'}]
+    }))
+  };
+  if (physiologyRoutes.every(({route}) => !imported.some(question => question.route === route))) {
+    assert.equal(planImport(root, physiology).covered, covered + 2);
+  }
+  [physiology.questions[0].studyKey, physiology.questions[1].studyKey] =
+    [physiology.questions[1].studyKey, physiology.questions[0].studyKey];
+  assert.throws(() => planImport(root, physiology), /Ключ изученности/);
+
   vm.runInContext(`
     const now = +new Date('2026-03-07T23:59:50');
     const topic1 = flashcardData.filter(card => card.topic === 'amino-acids-proteins');
@@ -39,46 +79,29 @@ test('flashcard coverage, stable IDs, eligibility, and persisted reviews', () =>
     const rate = (progress, card, rating, time = now) =>
       rateFlashcard(progress, card.id, progress.cards[card.id]?.reviews ?? 0, rating, time);
 
-    const expectedNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 82, 83, 84, 85, 87, 15, 16, 17, 18, 19, 20, 21, 22, 25];
-    const expectedCounts = [6, 7, 8, 7, 7, 11, 10, 10, 10, 17, 14, 6, 13, 12, 5, 13, 5, 7, 13, 8, 9, 6, 6, 9, 9, 10, 7, 11];
-    assert.equal(flashcardData.length, 256);
     assert.equal(new Set(flashcardData.map(card => card.id)).size, flashcardData.length);
-    const covered = [...new Set(flashcardData.map(card => card.questionId))];
-    assert.deepEqual(covered, Object.keys(flashcardTheory));
-    assert.equal(bioNumbers.length, 120);
-    const examQuestions = subjects.filter(subject => subject.id !== 'biochemistry')
-      .flatMap(subject => (theoryLessons[subject.id] ?? []).filter(lesson => isExamLesson(subject, lesson)))
-      .flatMap(lesson => lesson.sections);
-    assert.equal(bioNumbers.filter(number => bioAnswers[number]).length
-      + examQuestions.filter(question => question.status === 'Ответ готов').length, 598);
-    assert.deepEqual(covered.map(id => flashcardTheory[id]), expectedNumbers.map(number => bioBase + 'q' + number));
-    assert.deepEqual(bioTopics[1].numbers, expectedNumbers.slice(11, 19));
-    assert.deepEqual(bioTopics[2].numbers, expectedNumbers.slice(19));
-    assert.equal(flashcardData.filter(card => card.topic === 't2').length, 74);
-    assert.equal(flashcardData.filter(card => card.topic === 't3').length, 75);
-    const topicChoices = flashcardTopicChoices('biochemistry');
-    assert.equal(topicChoices.get('t2').url, '#biochemistry/theory/t2');
-    assert.equal(topicChoices.get('t3').url, '#biochemistry/theory/t3');
-    for (const card of flashcardData) {
-      assert.ok(card.id.startsWith(card.questionId + '/'));
-      assert.ok(flashcardTheory[card.questionId].startsWith('#' + card.subject + '/theory/'));
-      assert.ok(flashcardTopics[card.subject][card.topic]);
-    }
-    for (const [index, id] of covered.entries()) {
+    const coveredIds = [...new Set(flashcardData.map(card => card.questionId))];
+    assert.deepEqual(coveredIds, Object.keys(flashcardTheory));
+    assert.equal(new Set(Object.values(flashcardTheory)).size, coveredIds.length);
+    for (const id of coveredIds) {
+      const cards = flashcardData.filter(card => card.questionId === id);
       const url = flashcardTheory[id];
-      const number = expectedNumbers[index];
-      const studyKey = 'medlab.bio.done' + number;
-      assert.equal(bioPage(url.slice(bioBase.length)).id, 'q' + number);
-      assert.equal(questionStudyKey(url), studyKey);
-      assert.equal(flashcardData.filter(card => card.questionId === id).length, expectedCounts[index]);
-      if (index >= 11) {
-        localStorage.setItem(studyKey, '1');
-        const eligible = studiedFlashcards(flashcardData);
-        assert.equal(eligible.length, expectedCounts[index]);
-        assert.ok(eligible.every(card => card.questionId === id));
-        setQuestionStudied(url, false);
-        assert.equal(studiedFlashcards(flashcardData).length, 0);
+      const expected = readyQuestions.get(url);
+      assert.ok(expected, url);
+      assert.equal(questionStudyKey(url), expected.studyKey);
+      const lessonId = expected.topic === 'amino-acids-proteins' ? 't1' : expected.topic;
+      assert.equal(flashcardTopicChoices(expected.subject).get(expected.topic).url,
+        '#' + expected.subject + '/theory/' + lessonId);
+      for (const card of cards) {
+        assert.ok(card.id.startsWith(id + '/'));
+        assert.equal(card.subject, expected.subject);
+        assert.equal(card.topic, expected.topic);
+        assert.equal(flashcardTopics[card.subject][card.topic], expected.title);
       }
+      localStorage.setItem(expected.studyKey, '1');
+      assert.deepEqual(studiedFlashcards(flashcardData), cards);
+      setQuestionStudied(url, false);
+      assert.equal(studiedFlashcards(flashcardData).length, 0);
     }
 
     const q1 = '#biochemistry/theory/q1';
