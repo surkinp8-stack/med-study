@@ -52,22 +52,24 @@ function flashcardTopicChoices(subjectId) {
 }
 
 function mountFlashcards(root, subjectId, topicId) {
+  const daily = subjectId === 'daily';
+  const dailyPlan = daily ? smartPlan(smartMinutes(topicId)) : null;
   const subject = subjects.find(item => item.id === subjectId) ?? subjects[0];
   const topics = flashcardTopicChoices(subject.id);
   const topic = topics.get(topicId);
-  const prepared = flashcardData.filter(card => card.subject === subject.id && (!topic || card.topic === topicId));
-  const questionsUrl = topic?.url ?? (subject.id === 'biochemistry' ? bioBase + 'exam' : `#${subject.id}`);
+  const prepared = dailyPlan ? dailyPlan.cards : flashcardData.filter(card => card.subject === subject.id && (!topic || card.topic === topicId));
+  const questionsUrl = daily ? (dailyPlan.nextTheory || '#study') : topic?.url ?? (subject.id === 'biochemistry' ? bioBase + 'exam' : `#${subject.id}`);
   const options = (entries, selection) => entries.map(([id, name]) =>
     `<option value="${id}" ${id === selection ? 'selected' : ''}>${name}</option>`).join('');
 
   root.innerHTML = `
     <nav class="flashcard-crumbs" aria-label="Навигация по карточкам">
-      <a href="#">Дисциплины</a><span aria-hidden="true">/</span><a href="#${subject.id}">${subject.name}</a>
+      ${daily ? `<a href="#study/${dailyPlan.minutes}">План на сегодня</a>` : `<a href="#">Дисциплины</a><span aria-hidden="true">/</span><a href="#${subject.id}">${subject.name}</a>`}
       <span aria-hidden="true">/</span><span aria-current="page">Карточки</span>
     </nav>
     <div class="flashcard-heading">
-      <div><h1 tabindex="-1">${topic?.title ?? 'Карточки'}</h1>
-        ${topic ? '' : `<p>${subject.name}</p>`}</div>
+      <div><h1 tabindex="-1">${daily ? 'Умная сессия' : topic?.title ?? 'Карточки'}</h1>
+        ${daily ? `<p>Все дисциплины · до ${dailyPlan.minutes} мин, приблизительно</p>` : topic ? '' : `<p>${subject.name}</p>`}</div>
       <p class="flashcard-counts" role="status"></p>
     </div>
     <div class="flashcard-layout">
@@ -80,17 +82,17 @@ function mountFlashcards(root, subjectId, topicId) {
       </div>
       <aside class="flashcard-sidebar" aria-label="Статистика и выбор темы">
         <div class="flashcard-today">
-          <h2>Сегодня</h2>
+          <h2>${daily ? 'В этой сессии' : 'Сегодня'}</h2>
           <dl><div><dt>К повторению</dt><dd data-count="due">0</dd></div>
             <div><dt>Новых</dt><dd data-count="fresh">0</dd></div>
             <div><dt>Оценок</dt><dd data-count="today">0</dd></div></dl>
         </div>
-        <div class="flashcard-filters">
+        ${daily ? `<a class="secondary-button" href="#study/${dailyPlan.minutes}">К плану</a>` : `<div class="flashcard-filters">
           <label>Дисциплина<select name="card-subject">${options(subjects.map(item => [item.id, item.name]), subject.id)}</select></label>
           <label>Тема<select name="card-topic" ${topics.size ? '' : 'disabled'}>
             ${options([['', topics.size ? 'Все темы' : 'Нет тем'], ...Array.from(topics, ([id, entry]) => [id, entry.title])], topicId)}
           </select></label>
-        </div>
+        </div>`}
       </aside>
     </div>`;
 
@@ -100,8 +102,8 @@ function mountFlashcards(root, subjectId, topicId) {
   const storageLine = root.querySelector('.flashcard-storage');
   const subjectSelect = root.querySelector('[name="card-subject"]');
   const topicSelect = root.querySelector('[name="card-topic"]');
-  subjectSelect.addEventListener('change', () => { location.hash = `cards/${subjectSelect.value}`; });
-  topicSelect.addEventListener('change', () => {
+  subjectSelect?.addEventListener('change', () => { location.hash = `cards/${subjectSelect.value}`; });
+  topicSelect?.addEventListener('change', () => {
     location.hash = `cards/${subject.id}${topicSelect.value ? '/' + topicSelect.value : ''}`;
   });
 
@@ -118,7 +120,7 @@ function mountFlashcards(root, subjectId, topicId) {
     const progress = loadFlashcardProgress();
     const cards = studiedFlashcards(prepared);
     const {card, counts, nextTime} = flashcardQueue(cards, progress, now);
-    const summary = `Подготовлено ${prepared.length} · Доступно ${cards.length}`;
+    const summary = daily ? `План: ${prepared.length} карточек · Оценок: ${sessionReviews}` : `Подготовлено ${prepared.length} · Доступно ${cards.length}`;
     if (countsLine.textContent !== summary) countsLine.textContent = summary;
     for (const count of root.querySelectorAll('[data-count]')) {
       count.textContent = counts[count.dataset.count];
@@ -144,7 +146,7 @@ function mountFlashcards(root, subjectId, topicId) {
         const [cardSubject, cardTopic, question] = card.questionId.split('/');
         panel.innerHTML = `
           <article class="flashcard-prompt">
-            <div class="flashcard-meta"><span>${subject.name}</span><span class="flashcard-chip">Вспомни</span></div>
+            <div class="flashcard-meta"><span>${daily ? subjects.find(s=>s.id===card.subject).name : subject.name}</span><span class="flashcard-chip">Вспомни</span></div>
             <h2 tabindex="-1"></h2>
             <p class="flashcard-hint">Попробуй ответить своими словами.</p>
             <a class="flashcard-theory" href="#${cardSubject}/theory/${cardTopic}/${question}">К теории</a>
@@ -154,11 +156,11 @@ function mountFlashcards(root, subjectId, topicId) {
         panel.querySelector('.flashcard-reveal').addEventListener('click', () => reveal(card, reviews), {once: true});
       } else {
         const nextDay = cards.map(item => progress.cards[item.id]?.dueDay).filter(Boolean).sort()[0];
-        let heading = 'На сегодня всё';
+        let heading = daily ? 'Сессия завершена' : 'На сегодня всё';
         let message = nextDay ? `Следующее повторение — ${formatDay(nextDay)}.` : '';
         if (!cards.length) {
-          heading = prepared.length ? 'Сначала отметь вопрос изученным' : 'Карточки пока готовятся';
-          message = prepared.length ? 'Открой ответ в теории и нажми «Отметить изученным».'
+          heading = daily ? 'В этой сессии нет доступных карточек' : prepared.length ? 'Сначала отметь вопрос изученным' : 'Карточки пока готовятся';
+          message = daily ? 'Вернись к плану или отметь новую теорию изученной.' : prepared.length ? 'Открой ответ в теории и нажми «Отметить изученным».'
             : 'Отмечай изученные вопросы в теории. Когда для них появятся карточки, они откроются здесь.';
         } else if (Number.isFinite(nextTime)) {
           heading = 'Скоро повтор';
@@ -166,7 +168,7 @@ function mountFlashcards(root, subjectId, topicId) {
         }
         panel.innerHTML = `<article class="flashcard-prompt flashcard-empty">
           <h2 tabindex="-1">${heading}</h2><p>${message}</p>
-          ${cards.length ? '' : `<a class="flashcard-theory" href="${questionsUrl}">Перейти к вопросам</a>`}
+          ${daily ? `<a class="flashcard-theory" href="#study/${dailyPlan.minutes}">К плану на сегодня</a>` : cards.length ? '' : `<a class="flashcard-theory" href="${questionsUrl}">Перейти к вопросам</a>`}
         </article>`;
       }
       if (restoreFocus) panel.querySelector('h2').focus();

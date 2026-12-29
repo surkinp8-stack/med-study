@@ -142,7 +142,7 @@ function renderDashboard() {
     <div class="dash-heading"><div><p class="eyebrow">MEDLAB · ЛИЧНЫЙ КАБИНЕТ</p><h1 tabindex="-1">Мой прогресс</h1><p>Здесь видно, сколько ты уже освоил и что стоит повторить.</p></div><div class="dash-private">● Локальный прогресс</div></div>
     <section class="dash-hero" aria-label="Общий прогресс">
       <div class="dash-hero-copy"><span class="dash-kicker">ТЕОРИЯ · ${stats.rows.length} ДИСЦИПЛИН</span><h2>${stats.studied} <span>из ${stats.theoryTotal}</span></h2><p>вопросов отмечено изученными</p>
-        <div class="dash-hero-actions"><a class="dash-cta" href="${next?.next || '#cards'}">${next ? 'Продолжить изучение' : 'Перейти к карточкам'} <span aria-hidden="true">→</span></a><a class="dash-hero-link" href="${cardsLink}">Повторить карточки</a></div>
+        <div class="dash-hero-actions"><a class="dash-cta" href="#study">Начать подготовку <span aria-hidden="true">→</span></a><a class="dash-hero-link" href="${next?.next || cardsLink}">${next ? 'Продолжить теорию' : 'Повторить карточки'}</a></div>
       </div>
       <div class="dash-ring" style="--pct:${percent}%" role="img" aria-label="Изучено ${percent}% теории"><div><strong>${percent}%</strong><span>изучено</span></div></div>
     </section>

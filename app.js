@@ -8,6 +8,7 @@ const simulation = $('simulation');
 const flashcards = $('flashcards');
 const dashboard = $('dashboard');
 const practical = $('practical');
+const smartStudy = $('smart-study');
 const intro = document.querySelector('.intro');
 const title = 'MedLab — учебная лаборатория';
 const plural = new Intl.PluralRules('ru');
@@ -187,6 +188,7 @@ function route(event) {
   const [first, second, third, fourth, ...extra] = location.hash.slice(1).split('/');
   const showFlashcards = first === 'cards' && fourth === undefined;
   const showDashboard = location.hash === '#dashboard';
+  const showSmartStudy = first === 'study' && !third && (!second || Object.hasOwn(smartDurations,Number(second)));
   const practicalMode = third || 'skills';
   const practicalNumber = fourth === undefined ? undefined : Number(fourth);
   const showPractical = first === 'dentistry' && second === 'practical' && !extra.length && Object.hasOwn(practicalData, practicalMode) && (fourth === undefined || (Number.isInteger(practicalNumber) && practicalNumber > 0 && practicalNumber <= practicalData[practicalMode].length));
@@ -211,8 +213,8 @@ function route(event) {
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
   const showCatalog = !subjectId;
   const showDetail = subject && !sectionId;
-  const showError = !(showCatalog || showDetail || showFlashcards || showDashboard || showPractical || showTheory || showSimulation || showTests || topic);
-  const activeSection = showDashboard ? 'dashboard' : showFlashcards ? 'cards' : showTests || topic ? 'tests' : showSimulation ? 'simulation' : 'theory';
+  const showError = !(showCatalog || showDetail || showFlashcards || showDashboard || showSmartStudy || showPractical || showTheory || showSimulation || showTests || topic);
+  const activeSection = showDashboard || showSmartStudy ? 'dashboard' : showFlashcards ? 'cards' : showTests || topic ? 'tests' : showSimulation ? 'simulation' : 'theory';
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (!showError && link.dataset.nav === activeSection) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -234,11 +236,16 @@ function route(event) {
 
   dashboard.hidden = !showDashboard;
   practical.hidden = !showPractical;
+  smartStudy.hidden = !showSmartStudy;
   flashcards.hidden = !showFlashcards;
   if (showDashboard) {
     document.title = 'Мой прогресс — MedLab';
     renderDashboard();
     dashboard.querySelector('h1').focus({preventScroll: true});
+  } else if (showSmartStudy) {
+    document.title = 'План на сегодня — MedLab';
+    renderSmartStudy(smartStudy,smartMinutes(second));
+    smartStudy.querySelector('h1').focus({preventScroll: true});
   } else if (showPractical) {
     document.title = 'Практическая подготовка — MedLab';
     renderPractical(practical, practicalMode, practicalNumber);
@@ -292,6 +299,7 @@ theory.addEventListener('click', event => {
 
 window.addEventListener('storage', event => {
   if (!dashboard.hidden && (isStudyStorageKey(event.key) || event.key === flashcardKey || event.key?.startsWith(dashboardPrefix))) renderDashboard();
+  if (!smartStudy.hidden && (isStudyStorageKey(event.key)||event.key===flashcardKey||event.key?.startsWith(dashboardPrefix))) renderSmartStudy(smartStudy,smartMinutes(location.hash.split('/')[1]));
   if (!theory.hidden && isStudyStorageKey(event.key)) {
     theory.querySelectorAll('[data-study-question]').forEach(updateStudyControls);
   }
