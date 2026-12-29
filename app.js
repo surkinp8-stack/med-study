@@ -123,21 +123,21 @@ function renderTests(subject) {
       </a>`).join('')}</div>`;
     return;
   }
-  const topics = quizzes[subject.id];
+  const topics = quizzes[subject.id] ?? [];
+  const themed = topics.filter(topic => topic.examTopic);
+  const original = topics.filter(topic => !topic.examTopic);
+  const cards = entries => entries.map(topic => `
+    <a class="subject-card topic-card" href="#${subject.id}/tests/${topic.id}">
+      <h3>${topic.title}</h3><p>${topic.description}</p>
+      <div class="card-bottom"><span>${countLabel(topic.questions.length, {one: 'задание', few: 'задания', many: 'заданий'})}</span><span class="arrow" aria-hidden="true">↗</span></div>
+    </a>`).join('');
   tests.innerHTML = `
     <a class="back" href="#${subject.id}">← ${subject.name}</a>
     <h1 tabindex="-1">Тесты</h1>
     ${topics?.length ? `
       <div class="topics">
-        <div class="grid">${topics.map(topic => `
-          <a class="subject-card topic-card" href="#${subject.id}/tests/${topic.id}">
-            <h3>${topic.title}</h3>
-            <p>${topic.description}</p>
-            <div class="card-bottom">
-              <span>${countLabel(topic.questions.length, {one: 'задание', few: 'задания', many: 'заданий'})}</span>
-              <span class="arrow" aria-hidden="true">↗</span>
-            </div>
-          </a>`).join('')}</div>
+        ${themed.length ? `<h2>По экзаменационным темам</h2><div class="grid">${cards(themed)}</div>` : ''}
+        ${original.length ? `<h2>${themed.length ? 'Дополнительные тесты' : 'Тематические тесты'}</h2><div class="grid">${cards(original)}</div>` : ''}
       </div>` : `
       <div class="placeholder"><p>Для этой дисциплины пока нет тестов.</p></div>`}
   `;
@@ -241,10 +241,10 @@ window.addEventListener('storage', event => {
 
 function practiceHeader(subject, topic) {
   const exam = subject.id === 'physiology';
-  const lesson = theoryLessons[subject.id]?.find(item => exam ? item.legacyIds.includes(topic.id) : item.id === topic.id);
+  const lesson = topic.theoryId ? {id: topic.theoryId} : theoryLessons[subject.id]?.find(item => exam ? item.legacyIds.includes(topic.id) : item.id === topic.id);
   return `
     <a class="back" href="#${subject.id}/tests">← Тесты · ${subject.name}</a>
-    ${lesson ? `<a class="back practice-theory" href="#${subject.id}/theory/${lesson.id}">${exam ? 'К экзаменационным вопросам' : 'К теории'}</a>` : ''}
+    ${lesson ? `<a class="back practice-theory" href="#${subject.id}/theory/${lesson.id}">${topic.examTopic || exam ? 'К экзаменационным вопросам' : 'К теории'}</a>` : ''}
     <h1>${topic.title}</h1>`;
 }
 
@@ -321,6 +321,7 @@ function renderResult() {
             <p>Твой ответ: ${question.options[answers[index]]}</p>
             ${correct ? '' : `<p>Правильный ответ: <strong>${question.options[question.correct]}</strong></p>`}
             <p>${question.explanation}</p>
+            ${question.sourceRoute ? `<a class="source" href="${question.sourceRoute}">Повторить этот вопрос →</a>` : ''}
           </li>`;
       }).join('')}</ol>
       <a class="source" href="${topic.source}">Учебный источник · ${topic.sourceLabel ?? 'OpenStax'} ↗</a>

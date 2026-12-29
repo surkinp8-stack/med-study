@@ -129,7 +129,7 @@ function theoryQuestionUrl(subject, lesson, section) {
 function renderTheory(subject, lesson, question) {
   if (subject.id === 'biochemistry') return renderBio(lesson);
   const exam = isExamLesson(subject, lesson);
-  const testId = exam ? lesson.testId : lesson.id;
+  const testId = examQuizFor(subject.id, lesson.id)?.id ?? (exam ? lesson.testId : lesson.id);
   const testUrl = `#${subject.id}/tests/${testId}`;
   const hasTest = quizzes[subject.id]?.some(topic => topic.id === testId);
   const entries = (group) => group.sections.map((section, index) => ({

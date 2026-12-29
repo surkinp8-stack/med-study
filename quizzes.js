@@ -114,3 +114,69 @@ const quizzes = {
     }
   ]
 };
+
+// Экзаменационные темы используют готовые задания, не копируя их в исходные банки.
+const examQuizLegacy = {
+  biochemistry: {t3: [['enzymes']], t5: [['krebs-cycle']]},
+  physiology: {
+    neuromuscular: [['excitable-tissues'], ['muscle-physiology'], ['neuromuscular-transmission']],
+    cardiovascular: [['heart'], ['ecg'], ['cardiac-regulation'], ['hemodynamics'], ['vascular-tone'], ['cardiac-cycle']],
+    metabolism: [['metabolism']],
+    cns: [['central-nervous-system'], ['reflex-coordination'], ['nervous-system-integration'], ['autonomic']]
+  },
+  microbiology: {
+    'exam-lab-basics': [['microscopy']],
+    'exam-cell-methods': [['bacterial-cell']],
+    'exam-organism-groups': [['microbial-groups']],
+    'exam-nutrition-conditions': [['nutrition', 0, 5]],
+    'exam-cultures': [['nutrition', 5, 9]],
+    'exam-bacterial-physiology': [['metabolism-growth']]
+  }
+};
+const examQuizTopics = Object.fromEntries(subjects.flatMap(subject => {
+  const topics = subject.id === 'biochemistry' ? bioTopics : (theoryLessons[subject.id] ?? []).filter(lesson => isExamLesson(subject, lesson));
+  return topics.length ? [[subject.id, topics]] : [];
+}));
+const examQuizzesByTopic = new Map();
+function examQuizFor(subjectId, theoryId) { return examQuizzesByTopic.get(subjectId + '/' + theoryId); }
+function quizTitleForTopic(subjectId, topic) { return topic.title; }
+
+// Distribute selected existing tasks across their original subtopics. Originals remain accessible in full.
+function pickLegacyTasks(pools, max) {
+  const allocations = pools.map(() => 0);
+  for (let total = 0; total < max && pools.some((pool, i) => allocations[i] < pool.length);) {
+    pools.forEach((pool, i) => { if (total < max && allocations[i] < pool.length) { allocations[i]++; total++; } });
+  }
+  const sampled = pools.map((pool, i) => Array.from({length: allocations[i]}, (_, j) => pool[Math.floor((j + .5) * pool.length / allocations[i])]));
+  return sampled.flat();
+}
+for (const [subjectId, topics] of Object.entries(examQuizTopics)) {
+  const original = quizzes[subjectId] ??= [];
+  const legacy = examQuizLegacy[subjectId] ?? {};
+  for (const topic of topics) {
+    const authored = examQuizData.find(entry => entry.subject === subjectId && entry.theoryId === topic.id);
+    const pools = (legacy[topic.id] ?? []).map(([id, start, end]) => {
+      const test = original.find(entry => entry.id === id);
+      if (!test) throw new Error('Не найден исходный тест: ' + subjectId + '/' + id);
+      return test.questions.slice(start ?? 0, end ?? test.questions.length);
+    });
+    if (!authored?.questions.length && !pools.length) continue;
+    const questions = [...(authored?.questions ?? []), ...pickLegacyTasks(pools, Math.max(0, 20 - (authored?.questions.length ?? 0)))];
+    const seen = new Set();
+    const unique = questions.filter(question => {
+      const key = question.prompt.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+    const test = {
+      id: 'topic-' + topic.id, theoryId: topic.id, examTopic: true,
+      title: quizTitleForTopic(subjectId, topic),
+      description: 'Проверка знаний по экзаменационной теме' + (pools.length ? ' · с использованием готовых заданий' : '') + '.',
+      source: '#' + subjectId + '/theory/' + topic.id,
+      sourceLabel: 'MedLab · теория темы',
+      questions: unique
+    };
+    original.push(test);
+    examQuizzesByTopic.set(subjectId + '/' + topic.id, test);
+  }
+}

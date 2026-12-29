@@ -686,12 +686,14 @@ function renderBio(page) {
   const topic=answer ? bioTopics.find(t=>t.numbers.includes(n)) : page;
   const link=(id,label)=>`<a class="back" href="${bioBase+id}">${label}</a>`;
   const progress=ns=>ns.filter(i=>bioHas('done'+i)).length+' из '+ns.length;
+  const topicQuiz=examQuizFor('biochemistry',topic?.id);
+  const quizLink=topicQuiz?`<a class="back" href="#biochemistry/tests/${topicQuiz.id}">К тесту по теме →</a>`:'';
   const nav=`<div class="bio-nav">${link('exam','По темам')}${link('numbers','По номерам')}</div>`;
   if(answer) {
     theory.innerHTML=`${link(topic.id,'← '+topic.title)}
       <article class="bio theory-section"><h1 tabindex="-1">${bioQuestions[n-1]}</h1>
       <div class="bio-nav"><button id="bio-short" aria-pressed="false">Быстрое повторение</button>
-      <button data-flag="fav${n}">В избранном</button></div>
+      <button data-flag="fav${n}">В избранном</button>${quizLink}</div>
       <div id="bio-body">${bioIllustratedBody(n,answer.html)}</div>
       <div class="theory-key"><h2>Главное для экзамена</h2><ul>${answer.points.map(s=>'<li>'+s+'</li>').join('')}</ul></div>
       <details><summary>Источники</summary>${answer.sources.map(i=>{
@@ -724,7 +726,7 @@ function renderBio(page) {
   theory.innerHTML=`<div class="bio">${home?'<a class="back" href="#biochemistry">← Биохимия</a>':link('exam','← Все темы')}
     <h1 tabindex="-1">${page.title}</h1>
     <p>Изучено ${progress(ns)} · Ответов доступно ${ns.filter(i=>bioAnswers[i]).length}</p>
-    ${nav}<div class="bio-nav"><label class="search"><input type="search" id="bio-find" placeholder="Номер, термин или фраза" aria-label="Поиск вопросов"></label>
+    ${nav}${quizLink}<div class="bio-nav"><label class="search"><input type="search" id="bio-find" placeholder="Номер, термин или фраза" aria-label="Поиск вопросов"></label>
     <button id="bio-fav" aria-pressed="false">Избранное</button></div>
     <div id="bio-list"></div></div>`;
   let fav=false;
