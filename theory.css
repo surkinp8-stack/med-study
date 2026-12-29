@@ -401,3 +401,28 @@
   .reader-outline, .reader-aside { position: sticky; top: 16px; }
   .reader-plan .reader-list { max-height: 43vh; }
 }
+
+/* Смысловые выделения и шкалы в экзаменационных ответах. */
+.reader-content .theory-section h3 {
+  line-height: 1.35;
+  color: var(--accent);
+  margin-block: 1.5em .48em;
+}
+.reader-content .theory-section :is(p, li) strong { font-weight: 720; }
+.reader-content .theory-section p + p { margin-top: .65em; }
+.reader-content .theory-section .theory-summary-heading + :is(p, ul, ol) {
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border-radius: 0 8px 8px 0;
+}
+.reader-content .theory-section .theory-summary-heading + :is(ul, ol) { padding-inline-start: 2em; }
+.reader-content .theory-section .theory-scale {
+  list-style: none;
+  margin-block: .6em 1em;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.reader-content .theory-section .theory-scale li { margin: 0; padding: 7px 12px; }
+.reader-content .theory-section .theory-scale li + li { border-top: 1px solid var(--line); }
