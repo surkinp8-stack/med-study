@@ -1,0 +1,48 @@
+#practical {padding-block:30px 12px}
+.practical-head {margin-bottom:20px}
+.practical-head h1 {margin:6px 0 10px}
+.practical-head p {max-width:780px;margin:0 0 8px}
+.practical-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:17px 0}
+.practical-tab {display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:17px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-width:0}
+.practical-tab[aria-current="page"] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--panel)}
+.practical-tab span {display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.practical-tab small {white-space:nowrap}
+.practical-tab progress,.practical-task-progress progress {width:100%;height:8px;accent-color:var(--accent)}
+.practical-filters {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px) auto;gap:12px;align-items:center;margin:15px 0}
+.practical-filters .search {min-height:44px}
+.practical-select select {width:100%;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;font-size:.85rem}
+.practical-check {font-size:.86rem;color:var(--muted);white-space:nowrap}.practical-check input {accent-color:var(--accent)}
+.practical-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.practical-count {font-size:.82rem;color:var(--muted);margin:7px 0}
+.practical-list {display:grid;border-block:1px solid var(--line)}
+.practical-row {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:13px;align-items:center;padding:11px 8px;border-bottom:1px solid var(--line)}
+.practical-row:last-child {border-bottom:0}
+.practical-row:hover {background:var(--panel)}
+.practical-number {display:grid;place-items:center;width:39px;height:39px;border-radius:9px;background:var(--panel);color:var(--accent);font-weight:750}
+.practical-number.is-done {background:var(--green);color:white}
+.practical-row-text {display:grid;gap:4px;line-height:1.35}.practical-row-text strong {font-size:.95rem;font-weight:650}
+.practical-row-text small {font-size:.78rem}
+.practical-detail {max-width:930px;margin:auto}
+.practical-prompt {font-size:clamp(18px,2.4vw,25px);font-weight:650;color:var(--text);line-height:1.42;margin:16px 0}
+.practical-task-progress {display:flex;gap:13px;align-items:center}.practical-task-progress small {white-space:nowrap}
+.practical-await {display:flex;justify-content:space-between;gap:15px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:15px;padding:18px;margin:19px 0}
+.practical-await p {margin:5px 0;font-size:.88rem}
+.practical-await button {flex:none}
+.practical-answer {border:1px solid var(--line);border-radius:17px;background:var(--surface);padding:22px;margin:16px 0}
+.practical-answer h2 {margin-top:5px}
+.practical-points {display:grid;gap:12px;padding-left:22px;margin:17px 0}
+.practical-points li::marker {color:var(--accent);font-weight:700}
+.practical-points li {padding-left:4px;line-height:1.55}
+.practical-answer h3 {font-size:1rem;margin:16px 0 8px}
+.practical-references {display:flex;flex-wrap:wrap;gap:8px}
+.practical-sources {padding-left:18px;font-size:.87rem}
+.practical-sources a {color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.practical-note {font-size:.8rem;color:var(--muted);line-height:1.5;margin:17px 0}
+.practical-done[aria-pressed="true"] {background:var(--panel);color:var(--accent);border-color:var(--accent)}
+.practical-next {display:flex;justify-content:space-between;gap:12px;margin:17px 0}
+@media (max-width:640px) {
+  #practical {padding-top:22px}.practical-tabs {gap:9px}.practical-tab {padding:12px}.practical-tab span {display:grid;gap:3px}.practical-tab strong {font-size:.88rem}
+  .practical-filters {grid-template-columns:1fr;gap:8px}
+  .practical-row {gap:10px;padding:11px 3px}.practical-number {width:32px;height:32px;font-size:.85rem}.practical-row-text strong {font-size:.87rem}
+  .practical-await {align-items:flex-start;flex-direction:column;padding:15px}.practical-answer {padding:16px}.practical-points {padding-left:19px}
+}

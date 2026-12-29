@@ -7,6 +7,7 @@ const theory = $('theory');
 const simulation = $('simulation');
 const flashcards = $('flashcards');
 const dashboard = $('dashboard');
+const practical = $('practical');
 const intro = document.querySelector('.intro');
 const title = 'MedLab — учебная лаборатория';
 const plural = new Intl.PluralRules('ru');
@@ -83,6 +84,7 @@ function renderSubject(subject) {
     <div class="topics">
       <h2>Учебные материалы</h2>
       <div class="grid">
+        ${subject.id === 'dentistry' ? `<a class="subject-card topic-card" href="#dentistry/practical"><span class="material-type">Практика ЧГУ</span><h3>Практические задания</h3><p>102 навыка и 52 задания по рисованию зубов с самопроверкой.</p><div class="card-bottom"><span>154 задания</span><span class="arrow" aria-hidden="true">↗</span></div></a>` : ''}
         ${lessons.map(lesson => `
           <a class="subject-card topic-card" href="#${subject.id}/theory/${lesson.id}">
             <span class="material-type">${isExamLesson(subject, lesson) ? 'Экзамен' : 'Теория'}</span>
@@ -185,6 +187,9 @@ function route(event) {
   const [first, second, third, fourth, ...extra] = location.hash.slice(1).split('/');
   const showFlashcards = first === 'cards' && fourth === undefined;
   const showDashboard = location.hash === '#dashboard';
+  const practicalMode = third || 'skills';
+  const practicalNumber = fourth === undefined ? undefined : Number(fourth);
+  const showPractical = first === 'dentistry' && second === 'practical' && !extra.length && Object.hasOwn(practicalData, practicalMode) && (fourth === undefined || (Number.isInteger(practicalNumber) && practicalNumber > 0 && practicalNumber <= practicalData[practicalMode].length));
   const questionId = [first, third, fourth].join('/');
   const theoryAlias = second === 'theory' && fourth && !extra.length && Object.hasOwn(flashcardTheory, questionId)
     ? flashcardTheory[questionId] : location.hash;
@@ -206,7 +211,7 @@ function route(event) {
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
   const showCatalog = !subjectId;
   const showDetail = subject && !sectionId;
-  const showError = !(showCatalog || showDetail || showFlashcards || showDashboard || showTheory || showSimulation || showTests || topic);
+  const showError = !(showCatalog || showDetail || showFlashcards || showDashboard || showPractical || showTheory || showSimulation || showTests || topic);
   const activeSection = showDashboard ? 'dashboard' : showFlashcards ? 'cards' : showTests || topic ? 'tests' : showSimulation ? 'simulation' : 'theory';
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (!showError && link.dataset.nav === activeSection) link.setAttribute('aria-current', 'location');
@@ -228,11 +233,16 @@ function route(event) {
   theory.hidden = !showTheory;
 
   dashboard.hidden = !showDashboard;
+  practical.hidden = !showPractical;
   flashcards.hidden = !showFlashcards;
   if (showDashboard) {
     document.title = 'Мой прогресс — MedLab';
     renderDashboard();
     dashboard.querySelector('h1').focus({preventScroll: true});
+  } else if (showPractical) {
+    document.title = 'Практическая подготовка — MedLab';
+    renderPractical(practical, practicalMode, practicalNumber);
+    practical.querySelector('h1').focus({preventScroll: true});
   } else if (showFlashcards) {
     document.title = 'Карточки — MedLab';
     stopFlashcards = mountFlashcards(flashcards, second, third);
