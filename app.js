@@ -78,7 +78,7 @@ function renderSubject(subject) {
   const {ready, total} = subjectOverview.get(subject.id);
   const studied = topics.reduce((sum,t)=>sum+t.questionRoutes.filter(questionStudied).length,0);
   $('subject').innerHTML = `${symbol(subject)}<h1 tabindex="-1">${subject.name}</h1><p>${subject.description}</p>
-    <p class="subject-meta">${total ? `${ready} / ${total} ответов готово · ${studied} изучено · ${topics.length} тем` : 'Теория готовится'}</p>`;
+    <p class="subject-meta">${total ? `Ответы: ${ready} / ${total} · Изучено: ${studied} · Тем: ${topics.length}` : 'Теория готовится'}</p>`;
   if(!topics.length){ $('topics').innerHTML='<div class="placeholder">Учебные материалы для этой дисциплины ещё готовятся.</div>';return; }
   $('topics').innerHTML = `<div class="nav-subject-tools">
     <a href="#cards/${subject.id}"><span class="eyebrow">Повторение</span><strong>Карточки предмета</strong><span>→</span></a>
@@ -87,7 +87,7 @@ function renderSubject(subject) {
     ${module ? `<a href="#${subject.id}/${module.id}"><span class="eyebrow">Симуляция</span><strong>${module.title}</strong><span>→</span></a>` : ''}
   </div><div class="section-head nav-topic-heading"><h2>Темы</h2><label class="search"><input id="topic-filter" type="search" placeholder="Найти тему" aria-label="Найти тему"></label></div><div id="nav-topic-list" class="nav-topic-list"></div>`;
   const list=$('nav-topic-list'),input=$('topic-filter');
-  const render=()=>{const query=navNormalize(input.value);const rows=topics.filter(t=>navNormalize(t.title).includes(query));list.innerHTML=rows.length?rows.map(t=>{const done=t.questionRoutes.filter(questionStudied).length;return `<article class="nav-topic-row"><div class="nav-topic-number">${String(t.number).padStart(2,'0')}</div><div class="nav-topic-copy"><a class="nav-topic-title" href="${t.route}">${dashboardEscape(t.title)}</a><small>Изучено ${done} из ${t.questionRoutes.length} вопросов</small>${dashboardMeter(done,t.questionRoutes.length,'Изучено')}</div><div class="nav-topic-actions"><a class="primary-button" href="${t.route}">Теория</a>${t.cardLink?`<a class="secondary-button" href="${t.cardLink}">Карточки</a>`:''}${t.testLink?`<a class="secondary-button" href="${t.testLink}">Тест</a>`:''}<a class="nav-map-link" href="#knowledge/${subject.id}/${t.route.split('/').pop()}" aria-label="Связи темы на карте" title="Связи темы на карте">Карта ↗</a></div></article>`}).join(''):'<p class="placeholder">Темы не найдены.</p>';};
+  const render=()=>{const query=navNormalize(input.value);const rows=topics.filter(t=>navNormalize(t.title).includes(query));list.innerHTML=rows.length?rows.map(t=>{const done=t.questionRoutes.filter(questionStudied).length;return `<article class="nav-topic-row"><div class="nav-topic-number">${String(t.number).padStart(2,'0')}</div><div class="nav-topic-copy"><a class="nav-topic-title" href="${t.route}">${dashboardEscape(t.title)}</a><small>Вопросы: ${done} / ${t.questionRoutes.length} изучено</small>${dashboardMeter(done,t.questionRoutes.length,'Изучено')}</div><div class="nav-topic-actions"><a class="primary-button" href="${t.route}">Теория</a>${t.cardLink?`<a class="secondary-button" href="${t.cardLink}">Карточки</a>`:''}${t.testLink?`<a class="secondary-button" href="${t.testLink}">Тест</a>`:''}<a class="nav-map-link" href="#knowledge/${subject.id}/${t.route.split('/').pop()}" aria-label="Связи темы на карте" title="Связи темы на карте">Карта ↗</a></div></article>`}).join(''):'<p class="placeholder">Темы не найдены.</p>';};
   input.addEventListener('input',render);render();
 }
 
@@ -163,7 +163,7 @@ function route(event) {
   const [first, second, third, fourth, ...extra] = location.hash.slice(1).split('/');
   const showPreparation = first === 'prepare' && !second;
   const showFavorites = first === 'favorites' && !second;
-  const showGlobalSearch = first === 'search' && !third;
+  const showGlobalSearch = first === 'search' && !extra.length;
   const showFlashcards = first === 'cards' && fourth === undefined;
   const showDashboard = location.hash === '#dashboard';
   const showMistakes = first === 'mistakes' && !second;
@@ -230,7 +230,7 @@ function route(event) {
   } else if (showFavorites) {
     document.title = 'Избранное — MedLab';renderFavorites(favorites);favorites.querySelector('h1').focus({preventScroll:true});
   } else if (showGlobalSearch) {
-    document.title = 'Поиск — MedLab';renderGlobalSearch(globalSearch,navSafeDecode(second));globalSearch.querySelector('h1').focus({preventScroll:true});
+    document.title = 'Поиск — MedLab';renderGlobalSearch(globalSearch,navSafeDecode(second),third,fourth);globalSearch.querySelector('h1').focus({preventScroll:true});
   } else if (showDashboard) {
     document.title = 'Мой прогресс — MedLab';
     renderDashboard();

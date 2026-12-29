@@ -34,10 +34,10 @@ function navSearchIndex() {
  const rows=[...subjects.map(s=>({kind:'subject',subject:s.id,route:'#'+s.id,title:s.name,body:s.description})),...navTheoryRows()];
  for(const s of subjects){
   for(const t of navSubjectTopics(s.id)){
-   rows.push({kind:'topic',subject:s.id,route:t.route,title:t.title,context:`${t.questionRoutes.length} вопросов`});
-   if(t.cardLink) rows.push({kind:'cards',subject:s.id,route:t.cardLink,title:t.title,context:`${t.cardCount} карточек`});
+   rows.push({kind:'topic',subject:s.id,route:t.route,title:t.title,context:`Вопросов: ${t.questionRoutes.length}`});
+   if(t.cardLink) rows.push({kind:'cards',subject:s.id,route:t.cardLink,title:t.title,context:`Карточек: ${t.cardCount}`});
   }
-  for(const quiz of quizzes[s.id]??[]) rows.push({kind:'test',subject:s.id,route:'#'+s.id+'/tests/'+quiz.id,title:quiz.title,context:`${quiz.questions.length} заданий`,body:quiz.description+' '+quiz.questions.map(q=>q.prompt??q.question??'').join(' ')});
+  for(const quiz of quizzes[s.id]??[]) rows.push({kind:'test',subject:s.id,route:'#'+s.id+'/tests/'+quiz.id,title:quiz.title,context:`Заданий: ${quiz.questions.length}`,body:quiz.description+' '+quiz.questions.map(q=>q.prompt??q.question??'').join(' ')});
  }
  for(const [mode,items] of Object.entries(practicalData))for(const q of items) rows.push({kind:'practical',subject:'dentistry',route:practicalPath(mode,q.number),title:`${q.number}. ${q.question}`,context:(mode==='drawing'?'Рисунки зубов':'Практические навыки')+' · '+q.group,number:q.number,body:q.answer.join(' ')});
  for(const [id,s] of Object.entries(simulations))rows.push({kind:'simulation',subject:id,route:'#'+id+'/'+s.id,title:s.title,context:s.caption,body:s.description});
@@ -88,20 +88,21 @@ function navResult(row, favorite=false){
  const subject=subjects.find(s=>s.id===row.subject);
  return `<div class="nav-result"><a href="${row.route}"><div class="nav-result-meta"><span class="nav-pill">${navKinds[row.kind]}</span>${subject?`<span>${dashboardEscape(subject.name)}</span>`:''}${row.context?`<span>${dashboardEscape(row.context)}</span>`:''}</div><strong>${dashboardEscape(row.title)}</strong></a>${favorite?`<button class="nav-bookmark" type="button" data-favorite="${row.route}" aria-label="Убрать из избранного" title="Убрать из избранного">★</button>`:'<span class="arrow" aria-hidden="true">→</span>'}</div>`;
 }
-function renderGlobalSearch(root, initial){
+function renderGlobalSearch(root, initial, initialKind, initialSubject){
  root.innerHTML=`<div class="nav-page-heading"><p class="eyebrow">По всем дисциплинам</p><h1 tabindex="-1">Поиск по MedLab</h1><p>Найди тему, термин, экзаменационный вопрос или задание. Можно искать по номеру.</p></div><form class="nav-search-form" role="search"><label class="search"><input type="search" id="global-query" placeholder="Например: гликолиз, № 42, адгезия" aria-label="Поисковый запрос" value="${dashboardEscape(initial)}"></label><button class="primary-button">Найти</button></form><div class="nav-filters"><label>Тип материала <select id="global-kind"><option value="">Все материалы</option>${Object.entries(navKinds).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label><label>Дисциплина <select id="global-subject"><option value="">Все дисциплины</option>${subjects.map(s=>`<option value="${s.id}">${dashboardEscape(s.name)}</option>`).join('')}</select></label></div><div id="global-results" aria-live="polite"></div>`;
  const input=root.querySelector('#global-query'),kind=root.querySelector('#global-kind'),subject=root.querySelector('#global-subject'),out=root.querySelector('#global-results');
+ kind.value=Object.hasOwn(navKinds,initialKind)?initialKind:'';subject.value=subjects.some(s=>s.id===initialSubject)?initialSubject:'';
  let limit=30,timer;
  const render=()=>{const q=input.value.trim(),rows=navSearch(q,kind.value,subject.value);out.innerHTML=!q?'<div class="placeholder">Введи термин, название темы или номер вопроса.</div>':`<p class="nav-results-count">Найдено: ${rows.length}</p>${rows.length?`<div class="nav-results-list">${rows.slice(0,limit).map(r=>navResult(r)).join('')}</div>${rows.length>limit?`<button type="button" id="global-more" class="secondary-button">Показать ещё (${rows.length-limit})</button>`:''}`:'<div class="placeholder">Ничего не найдено. Попробуй более короткий запрос или сними фильтры.</div>'}`;out.querySelector('#global-more')?.addEventListener('click',()=>{limit+=30;render()});};
  const update=()=>{limit=30;render();};
- const persistQuery=()=>{const q=input.value.trim();history.replaceState(null,'','#search'+(q?'/'+encodeURIComponent(q):''));document.getElementById('search').value=q;};
+ const persistQuery=()=>{const q=input.value.trim();const filters=kind.value||subject.value?'/'+kind.value+'/'+subject.value:'';history.replaceState(null,'','#search'+(q||filters?'/'+encodeURIComponent(q)+filters:''));document.getElementById('search').value=q;};
  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!root.hidden){update();persistQuery()}},120)});
  root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);update();persistQuery();});
- kind.addEventListener('change',update);subject.addEventListener('change',update);render();
+ kind.addEventListener('change',()=>{update();persistQuery()});subject.addEventListener('change',()=>{update();persistQuery()});render();
 }
 function renderPreparation(root){
  const recent=navRecent();
- const cards=[['#study','Умное повторение','5, 15 или 30 минут. План из изученных вопросов.','На сегодня'],['#cards','Карточки','Выбери предмет или тему и повторяй по расписанию.','Повторение'],['#tests','Тесты','Проверь себя по каждой экзаменационной теме.','Самопроверка'],['#mistakes','Работа над ошибками','Повторяй только вопросы с неверными ответами.',`${mistakeCounts().open} открытых`],['#dentistry/practical','Практика пропедевтики','Клинические навыки и рисунки зубов.','154 задания'],['#favorites','Избранное','Сохрани важные ответы, чтобы не искать заново.','Закладки'],['#simulations','Симуляции','Исследуй механизмы в интерактивных лабораториях.','Лаборатория']];
+ const cards=[['#study','Умное повторение','5, 15 или 30 минут. План из изученных вопросов.','На сегодня'],['#cards','Карточки','Выбери предмет или тему и повторяй по расписанию.','Повторение'],['#tests','Тесты','Проверь себя по каждой экзаменационной теме.','Самопроверка'],['#mistakes','Работа над ошибками','Повторяй только вопросы с неверными ответами.',`Ошибок: ${mistakeCounts().open}`],['#dentistry/practical','Практика пропедевтики','Клинические навыки и рисунки зубов.','154 задания'],['#favorites','Избранное','Сохрани важные ответы, чтобы не искать заново.','Закладки']];
  root.innerHTML=`<div class="nav-page-heading"><p class="eyebrow">Учёба в твоём ритме</p><h1 tabindex="-1">Подготовка</h1><p>От чтения к практике: выбери, чем хочешь заняться сегодня.</p></div>${recent?`<a class="nav-resume" href="${recent.route}"><span><small>Продолжить изучение</small><strong>${dashboardEscape(recent.title)}</strong></span><span class="arrow">→</span></a>`:''}<div class="nav-hub-grid">${cards.map(([route,title,description,label])=>`<a class="subject-card" href="${route}"><span class="material-type">${label}</span><h3>${title}</h3><p>${description}</p><div class="card-bottom"><span>Открыть</span><span class="arrow">→</span></div></a>`).join('')}</div>`;
 }
 function renderFavorites(root){
