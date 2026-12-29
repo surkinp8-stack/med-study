@@ -153,7 +153,7 @@ function renderDashboard() {
       <div class="dash-tile"><span class="dash-tile-label">Точность тестов</span><strong>${stats.accuracy === null ? '—' : stats.accuracy+'%'}</strong><small>${stats.totalAnswers ? stats.correctAnswers+' из '+stats.totalAnswers+' ответов верно' : 'Появится после первого теста'}</small></div>
     </div>
     <div class="dash-columns">
-      <section class="dash-panel"><div class="dash-section-title"><div><p class="eyebrow">ОБЗОР</p><h2>По дисциплинам</h2></div><span class="dash-tag">${stats.rows.length} предметов</span></div>
+      <section class="dash-panel"><div class="dash-section-title"><div><p class="eyebrow">ОБЗОР</p><h2>По дисциплинам</h2></div><a class="dash-text-link" href="#knowledge">Карта знаний →</a></div>
         <div class="dash-subjects">${stats.rows.map(r => `<a href="#${r.subject.id}" class="dash-subject">${symbol(r.subject)}<div class="dash-subject-main"><strong>${dashboardEscape(r.subject.name)}</strong><span>Теория · ${r.studied}/${r.theoryTotal}</span>${dashboardMeter(r.studied,r.theoryTotal,'Теория '+r.subject.name)}<small>Карточки ${r.reviewed}/${r.cardsTotal} · Тесты ${r.tested}/${r.testsTotal}</small></div><span class="dash-subject-percent">${dashboardPercent(r.studied,r.theoryTotal)}%</span></a>`).join('')}</div>
       </section>
       <section class="dash-panel"><div class="dash-section-title"><div><p class="eyebrow">ПОСЛЕДНИЕ 7 ДНЕЙ</p><h2>Учебная активность</h2></div></div>

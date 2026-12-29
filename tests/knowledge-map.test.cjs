@@ -1,0 +1,35 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const vm=require('node:vm');
+const path=require('node:path');
+const {loadSite}=require('../scripts/import-flashcards.cjs');
+const root=path.join(__dirname,'..');
+test('knowledge map includes every official exam topic, actual progress and valid study links',()=>{
+ const store=new Map();
+ const ctx=loadSite(root,{localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i]??null,get length(){return store.size}}});
+ ctx.assert=assert;
+ vm.runInContext(`
+ const mapNow=+new Date('2026-03-07T10:00:00');
+ const all=knowledgeTopics(mapNow);
+ assert.equal(all.length,70);
+ assert.equal(new Set(all.map(t=>t.id)).size,70);
+ assert.equal(all.reduce((n,t)=>n+t.total,0),598);
+ assert.equal(all.reduce((n,t)=>n+t.cards,0),3357);
+ assert.ok(all.every(t=>t.testLink&&t.theory&&t.cardLink));
+ assert.ok(knowledgeConnections.every(e=>all.some(t=>t.id===e.a)&&all.some(t=>t.id===e.b)&&e.a!==e.b));
+ const first=all.find(t=>t.id==='biochemistry/t1');
+ assert.equal(first.theory,'#biochemistry/theory/t1');
+ assert.equal(first.cardLink,'#cards/biochemistry/amino-acids-proteins');
+ assert.equal(first.testLink,'#biochemistry/tests/topic-t1');
+ const card=flashcardData[0];
+ setQuestionStudied(flashcardTheory[card.questionId],true);
+ const quiz=quizzes.biochemistry.find(q=>q.examTopic&&q.theoryId==='t1');
+ const subject=subjects.find(s=>s.id==='biochemistry');
+ dashboardSaveTest({topic:quiz,subject},0,quiz.questions.length,mapNow);
+ const after=knowledgeTopics(mapNow).find(t=>t.id==='biochemistry/t1');
+ assert.equal(after.studied,1);
+ assert.equal(after.accuracy,0);
+ assert.equal(after.state,'active');
+ assert.ok(knowledgeRelated(after,all).every(x=>x.topic));
+ `,ctx);
+});
