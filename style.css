@@ -377,3 +377,28 @@ legend {
     grid-template-columns: 1fr;
   }
 }
+
+/* Мгновенная обратная связь без возможности изменить засчитанный ответ. */
+.answer-option:has(input:disabled) { cursor: default; }
+.answer-option.is-correct {
+  border-color: #237b55;
+  background: color-mix(in srgb, #237b55 12%, var(--surface));
+}
+.answer-option.is-incorrect {
+  border-color: #b94d58;
+  background: color-mix(in srgb, #b94d58 12%, var(--surface));
+}
+.answer-badge { display: inline-block; font-size: .82em; font-weight: 750; margin-inline-start: .45em; }
+.is-correct .answer-badge, .quiz-feedback.is-correct .quiz-verdict { color: #176345; }
+.is-incorrect .answer-badge, .quiz-feedback.is-incorrect .quiz-verdict { color: #a43743; }
+:root[data-theme=dark] .is-correct .answer-badge,
+:root[data-theme=dark] .quiz-feedback.is-correct .quiz-verdict { color: #91e5b7; }
+:root[data-theme=dark] .is-incorrect .answer-badge,
+:root[data-theme=dark] .quiz-feedback.is-incorrect .quiz-verdict { color: #f8a6af; }
+.quiz-feedback { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.quiz-feedback.is-correct { border-inline-start: 4px solid #237b55; }
+.quiz-feedback.is-incorrect { border-inline-start: 4px solid #b94d58; }
+.quiz-feedback p { margin: 0 0 8px; }
+.quiz-feedback p:last-child { margin-bottom: 0; }
+.quiz-verdict { font-weight: 750; }
+.practice-actions button:disabled { opacity: .48; cursor: not-allowed; }

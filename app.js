@@ -253,6 +253,8 @@ function renderQuestion() {
   const question = topic.questions[index];
   const total = topic.questions.length;
   const selected = answers[index];
+  const answered = Number.isInteger(selected);
+  const isCorrect = answered && selected === question.correct;
   practice.innerHTML = `
     ${practiceHeader(subject, topic)}
     <div class="practice-card">
@@ -263,26 +265,36 @@ function renderQuestion() {
           <legend tabindex="-1">${question.prompt}</legend>
           ${question.figure ?? ''}
           ${question.options.map((option, choice) => `
-            <label class="answer-option">
-              <input type="radio" name="answer" value="${choice}" ${selected === choice ? 'checked' : ''} required>
-              <span>${option}</span>
+            <label class="answer-option${answered && choice === question.correct ? ' is-correct' : ''}${answered && choice === selected && !isCorrect ? ' is-incorrect' : ''}">
+              <input type="radio" name="answer" value="${choice}" ${selected === choice ? 'checked' : ''} ${answered ? 'disabled' : 'required'}>
+              <span>${option}${answered && choice === question.correct ? ' <span class="answer-badge">✓ Верно</span>' : answered && choice === selected ? ' <span class="answer-badge">✗ Ошибка</span>' : ''}</span>
             </label>`).join('')}
         </fieldset>
+        ${answered ? `<section id="quiz-feedback" class="quiz-feedback ${isCorrect ? 'is-correct' : 'is-incorrect'}" role="status" tabindex="-1">
+          <p class="quiz-verdict">${isCorrect ? '✓ Верно!' : '✗ Неверно'}</p>
+          ${isCorrect ? '' : `<p>Правильный ответ: <strong>${question.options[question.correct]}</strong></p>`}
+          <p>${question.explanation}</p>
+          ${question.sourceRoute ? `<a class="source" href="${question.sourceRoute}">Повторить этот вопрос →</a>` : ''}
+        </section>` : ''}
         <div class="practice-actions">
           ${index > 0 ? '<button id="previous" class="secondary-button" type="button">Назад</button>' : ''}
-          <button class="primary-button" type="submit">${index + 1 === total ? 'Показать результат' : 'Далее'}</button>
+          <button class="primary-button" type="submit" ${answered ? '' : 'disabled'}>${index + 1 === total ? 'Показать результат' : 'Далее'}</button>
         </div>
       </form>
     </div>`;
   const form = $('answer-form');
   form.addEventListener('change', event => {
-    answers[index] = Number(event.target.value);
+    if (answered || event.target.name !== 'answer') return;
+    const choice = Number(event.target.value);
+    if (!Number.isInteger(choice) || choice < 0 || choice >= question.options.length) return;
+    answers[index] = choice;
+    renderQuestion();
+    $('quiz-feedback')?.focus({preventScroll: true});
+    $('quiz-feedback')?.scrollIntoView({block: 'nearest'});
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const answer = new FormData(form).get('answer');
-    if (answer === null) return;
-    answers[index] = Number(answer);
+    if (!Number.isInteger(answers[index])) return;
     attempt.index += 1;
     if (attempt.index === total) renderResult();
     else renderQuestion();
