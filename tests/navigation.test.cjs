@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const vm=require('node:vm');
+const path=require('node:path');
+const {loadSite}=require('../scripts/import-flashcards.cjs');
+test('navigation indexes all existing learning materials and preserves personal progress and bookmarks',()=>{
+ const store=new Map();const ctx=loadSite(path.join(__dirname,'..'),{localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i]??null,get length(){return store.size}}});ctx.assert=assert;
+ vm.runInContext(`
+ const index=navSearchIndex(); const theoryRows=index.filter(r=>r.kind==='theory');
+ assert.equal(theoryRows.length,598);
+ assert.equal(new Set(theoryRows.map(r=>r.route)).size,598);
+ assert.deepEqual(new Set(theoryRows.map(r=>r.route)),new Set(Object.values(flashcardTheory)));
+ assert.equal(index.filter(r=>r.kind==='practical').length,154);
+ assert.equal(index.filter(r=>r.kind==='topic').length,70);
+ assert.equal(index.filter(r=>r.kind==='cards').length,70);
+ assert.equal(index.filter(r=>r.kind==='test').length,Object.values(quizzes).flat().length);
+ assert.equal(subjects.flatMap(s=>navSubjectTopics(s.id)).length,70);
+ assert.ok(subjects.flatMap(s=>navSubjectTopics(s.id)).every(t=>t.cardLink&&t.testLink&&t.questionRoutes.length));
+ assert.equal(subjects.flatMap(s=>navSubjectTopics(s.id)).reduce((n,t)=>n+t.questionRoutes.length,0),598);
+ assert.ok(navSearch('КРЕБСА','theory','biochemistry').some(r=>r.route==='#biochemistry/theory/q32'));
+ assert.ok(navSearch('№ 42','theory','biochemistry').some(r=>r.route==='#biochemistry/theory/q42'));
+ assert.ok(navSearch('Нарисовать зуб 1.7','practical').some(r=>r.route==='#dentistry/practical/drawing/1'));
+ assert.ok(navSearch('гликолиз','cards','biochemistry').every(r=>r.kind==='cards'&&r.subject==='biochemistry'));
+ assert.equal(navNormalize('Нёбо'),'небо');
+ assert.equal(navSafeDecode('%D0%BA%D1%80%D0%B5%D0%B1%D1%81'),'кребс');assert.equal(navSafeDecode('%'), '');
+ assert.equal(navSearch('xxyyzzunlikely').length,0);
+ const bio=theoryRows.find(r=>r.route==='#biochemistry/theory/q32');const other=theoryRows.find(r=>r.subject==='physiology');
+ bioSet('fav32',true);assert.ok(navFavorite(bio));
+ assert.equal(navToggleFavorite(other),true);assert.ok(navFavorite(other));assert.ok(navFavorite(bio));
+ navRecent(other.route);assert.equal(navRecent().route,other.route);
+ assert.ok(navFavorite(other));assert.equal(navToggleFavorite(other),false);assert.equal(navFavorite(other),false);assert.ok(navFavorite(bio));
+ assert.equal(navRecent().route,other.route);navRecent('#invalid');assert.equal(navRecent().route,other.route);
+ assert.equal(navToggleFavorite(bio),false);assert.equal(bioHas('fav32'),false);
+ assert.equal(questionStudied(other.route),false);assert.equal(questionStudied(bio.route),false);
+ `,ctx);
+});

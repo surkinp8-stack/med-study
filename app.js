@@ -1,5 +1,8 @@
 const $ = id => document.getElementById(id);
 const catalog = $('catalog');
+const preparation = $('preparation');
+const favorites = $('favorites');
+const globalSearch = $('global-search');
 const detail = $('detail');
 const practice = $('practice');
 const tests = $('tests');
@@ -56,67 +59,36 @@ function renderHome() {
 }
 
 function renderCatalog() {
-  const query = $('search').value.trim().toLocaleLowerCase('ru');
-  const found = subjects.filter(subject =>
-    [subject.name, subject.description].some(text => text.toLocaleLowerCase('ru').includes(query))
-  );
-  $('grid').innerHTML = found.map(subject => {
+  const row = subject => {
     const {topics, ready, total} = subjectOverview.get(subject.id);
-    return `
-      <a class="subject-row" href="#${subject.id}">
-        ${symbol(subject)}
-        <span class="subject-label"><strong>${subject.name}</strong>
-          <span>${countLabel(topics, {one: 'тема', few: 'темы', many: 'тем'})}</span>
-        </span>
-        <span class="subject-count">${total ? `<strong>${ready} / ${total}</strong><span>ответов готово</span>` : '<span>В&nbsp;подготовке</span>'}</span>
-        <span class="arrow" aria-hidden="true">→</span>
-      </a>`;
-  }).join('');
-  $('empty').hidden = found.length !== 0;
-  intro.hidden = catalog.hidden || Boolean(query);
+    return `<a class="subject-row" href="#${subject.id}">
+      ${symbol(subject)}<span class="subject-label"><strong>${subject.name}</strong><span>${total ? countLabel(topics, {one:'тема',few:'темы',many:'тем'}) : 'Будущий раздел'}</span></span>
+      <span class="subject-count">${total ? `<strong>${ready} / ${total}</strong><span>ответов готово</span>` : '<span>В подготовке</span>'}</span>
+      <span class="arrow" aria-hidden="true">→</span></a>`;
+  };
+  $('grid').innerHTML=subjects.filter(s=>subjectOverview.get(s.id).total).map(row).join('');
+  $('coming-grid').innerHTML=subjects.filter(s=>!subjectOverview.get(s.id).total).map(row).join('');
+  $('empty').hidden=true;
+  intro.hidden=catalog.hidden;
 }
 
 function renderSubject(subject) {
   const module = simulations[subject.id];
-  const lessons = theoryLessons[subject.id] ?? [];
-  const count = quizzes[subject.id]?.length ?? 0;
+  const topics = navSubjectTopics(subject.id);
   const {ready, total} = subjectOverview.get(subject.id);
+  const studied = topics.reduce((sum,t)=>sum+t.questionRoutes.filter(questionStudied).length,0);
   $('subject').innerHTML = `${symbol(subject)}<h1 tabindex="-1">${subject.name}</h1><p>${subject.description}</p>
-    <p class="subject-meta">${total ? `${ready} / ${total} ответов готово` : 'Теория готовится'}</p>`;
-  $('topics').innerHTML = `
-    <div class="topics">
-      <h2>Учебные материалы</h2>
-      <div class="grid">
-        ${subject.id === 'dentistry' ? `<a class="subject-card topic-card" href="#dentistry/practical"><span class="material-type">Практика ЧГУ</span><h3>Практические задания</h3><p>102 навыка и 52 задания по рисованию зубов с самопроверкой.</p><div class="card-bottom"><span>154 задания</span><span class="arrow" aria-hidden="true">↗</span></div></a>` : ''}
-        ${lessons.map(lesson => `
-          <a class="subject-card topic-card" href="#${subject.id}/theory/${lesson.id}">
-            <span class="material-type">${isExamLesson(subject, lesson) ? 'Экзамен' : 'Теория'}</span>
-            <h3>${lesson.title}</h3>
-            <p>${lesson.description}</p>
-            <div class="card-bottom"><span>${isExamLesson(subject, lesson) ? 'Открыть вопросы' : 'Открыть урок'}</span><span class="arrow" aria-hidden="true">↗</span></div>
-          </a>`).join('')}
-        ${module ? `
-          <a class="subject-card topic-card simulation-card" href="#${subject.id}/${module.id}">
-            <span class="material-type">Симуляция</span>
-            <h3>${module.title}</h3>
-            <p>${module.description}</p>
-            <div class="card-bottom"><span>${module.caption}</span><span class="arrow" aria-hidden="true">↗</span></div>
-          </a>` : ''}
-        <a class="subject-card topic-card" href="#cards/${subject.id}">
-          <h3>Карточки</h3>
-          <p>${Object.hasOwn(flashcardTopics, subject.id) ? 'Вспоминай ответы и повторяй их по расписанию.' : 'Для этой дисциплины пока нет карточек.'}</p>
-          <div class="card-bottom"><span>Интервальное повторение</span><span class="arrow" aria-hidden="true">↗</span></div>
-        </a>
-        <a class="subject-card topic-card" href="#${subject.id}/tests">
-          <h3>Тесты</h3>
-          <p>Проверь знания по темам и разбери ответы.</p>
-          <div class="card-bottom">
-            <span>${countLabel(count, {one: 'тест', few: 'теста', many: 'тестов'})}</span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </div>
-        </a>
-      </div>
-    </div>`;
+    <p class="subject-meta">${total ? `${ready} / ${total} ответов готово · ${studied} изучено · ${topics.length} тем` : 'Теория готовится'}</p>`;
+  if(!topics.length){ $('topics').innerHTML='<div class="placeholder">Учебные материалы для этой дисциплины ещё готовятся.</div>';return; }
+  $('topics').innerHTML = `<div class="nav-subject-tools">
+    <a href="#cards/${subject.id}"><span class="eyebrow">Повторение</span><strong>Карточки предмета</strong><span>→</span></a>
+    <a href="#${subject.id}/tests"><span class="eyebrow">Самопроверка</span><strong>Все тесты предмета</strong><span>→</span></a>
+    ${subject.id === 'dentistry' ? `<a href="#dentistry/practical"><span class="eyebrow">Практика ЧГУ</span><strong>Практические задания</strong><span>154 задания →</span></a>` : ''}
+    ${module ? `<a href="#${subject.id}/${module.id}"><span class="eyebrow">Симуляция</span><strong>${module.title}</strong><span>→</span></a>` : ''}
+  </div><div class="section-head nav-topic-heading"><h2>Темы</h2><label class="search"><input id="topic-filter" type="search" placeholder="Найти тему" aria-label="Найти тему"></label></div><div id="nav-topic-list" class="nav-topic-list"></div>`;
+  const list=$('nav-topic-list'),input=$('topic-filter');
+  const render=()=>{const query=navNormalize(input.value);const rows=topics.filter(t=>navNormalize(t.title).includes(query));list.innerHTML=rows.length?rows.map(t=>{const done=t.questionRoutes.filter(questionStudied).length;return `<article class="nav-topic-row"><div class="nav-topic-number">${String(t.number).padStart(2,'0')}</div><div class="nav-topic-copy"><a class="nav-topic-title" href="${t.route}">${dashboardEscape(t.title)}</a><small>Изучено ${done} из ${t.questionRoutes.length} вопросов</small>${dashboardMeter(done,t.questionRoutes.length,'Изучено')}</div><div class="nav-topic-actions"><a class="primary-button" href="${t.route}">Теория</a>${t.cardLink?`<a class="secondary-button" href="${t.cardLink}">Карточки</a>`:''}${t.testLink?`<a class="secondary-button" href="${t.testLink}">Тест</a>`:''}<a class="nav-map-link" href="#knowledge/${subject.id}/${t.route.split('/').pop()}" aria-label="Связи темы на карте" title="Связи темы на карте">Карта ↗</a></div></article>`}).join(''):'<p class="placeholder">Темы не найдены.</p>';};
+  input.addEventListener('input',render);render();
 }
 
 function renderTests(subject) {
@@ -189,6 +161,9 @@ const simulationCatalog = {
 
 function route(event) {
   const [first, second, third, fourth, ...extra] = location.hash.slice(1).split('/');
+  const showPreparation = first === 'prepare' && !second;
+  const showFavorites = first === 'favorites' && !second;
+  const showGlobalSearch = first === 'search' && !third;
   const showFlashcards = first === 'cards' && fourth === undefined;
   const showDashboard = location.hash === '#dashboard';
   const showMistakes = first === 'mistakes' && !second;
@@ -219,8 +194,8 @@ function route(event) {
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
   const showCatalog = !subjectId;
   const showDetail = subject && !sectionId;
-  const showError = !(showCatalog || showDetail || showFlashcards || showDashboard || showMistakes || showMistakeReview || showKnowledge || showSmartStudy || showPractical || showTheory || showSimulation || showTests || topic);
-  const activeSection = showDashboard || showSmartStudy || showKnowledge ? 'dashboard' : showFlashcards ? 'cards' : showTests || topic || showMistakes || showMistakeReview ? 'tests' : showSimulation ? 'simulation' : 'theory';
+  const showError = !(showCatalog || showDetail || showPreparation || showFavorites || showGlobalSearch || showFlashcards || showDashboard || showMistakes || showMistakeReview || showKnowledge || showSmartStudy || showPractical || showTheory || showSimulation || showTests || topic);
+  const activeSection = showGlobalSearch ? '' : showDashboard || showKnowledge ? 'dashboard' : showPreparation || showFavorites || showSmartStudy || showFlashcards || showTests || topic || showMistakes || showMistakeReview || showPractical ? 'prepare' : showSimulation ? 'simulation' : 'theory';
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (!showError && link.dataset.nav === activeSection) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -232,7 +207,11 @@ function route(event) {
   stopFlashcards = undefined;
 
   catalog.hidden = !showCatalog;
-  intro.hidden = !showCatalog || Boolean($('search').value.trim());
+  intro.hidden = !showCatalog;
+  preparation.hidden = !showPreparation;
+  favorites.hidden = !showFavorites;
+  globalSearch.hidden = !showGlobalSearch;
+  $('search').value=showGlobalSearch ? navSafeDecode(second) : '';
   detail.hidden = !showDetail;
   $('route-error').hidden = !showError;
   practice.hidden = !(topic || showMistakeReview);
@@ -246,7 +225,13 @@ function route(event) {
   knowledge.hidden = !showKnowledge;
   mistakes.hidden = !showMistakes;
   flashcards.hidden = !showFlashcards;
-  if (showDashboard) {
+  if (showPreparation) {
+    document.title = 'Подготовка — MedLab';renderPreparation(preparation);preparation.querySelector('h1').focus({preventScroll:true});
+  } else if (showFavorites) {
+    document.title = 'Избранное — MedLab';renderFavorites(favorites);favorites.querySelector('h1').focus({preventScroll:true});
+  } else if (showGlobalSearch) {
+    document.title = 'Поиск — MedLab';renderGlobalSearch(globalSearch,navSafeDecode(second));globalSearch.querySelector('h1').focus({preventScroll:true});
+  } else if (showDashboard) {
     document.title = 'Мой прогресс — MedLab';
     renderDashboard();
     dashboard.querySelector('h1').focus({preventScroll: true});
@@ -285,6 +270,7 @@ function route(event) {
     const flow = theory.querySelector('[data-flow]');
     if (flow) stopSimulation = mountFlow(flow);
     theory.querySelectorAll('[data-study-question]').forEach(updateStudyControls);
+    if(question || (subject.id==='biochemistry' && /^q\d+$/.test(lesson.id))) navMountQuestionBookmark(theory,question ? theoryQuestionUrl(subject,lesson,question) : bioBase+lesson.id);
     const heading = question ? $(`theory-section-${question.id}`) : theory.querySelector('h1');
     heading.focus({preventScroll: true});
   } else if (showSimulation) {
@@ -307,7 +293,7 @@ function route(event) {
     renderSubject(subject);
     if (event) $('subject').querySelector('h1').focus({preventScroll: true});
   } else {
-    document.title = title;
+    document.title = title;navRenderResume();
     if (event) (intro.hidden ? $('catalog-heading') : intro.querySelector('h1')).focus({preventScroll: true});
   }
   window.scrollTo(0, 0);
@@ -469,11 +455,12 @@ try {
   // Keep the system preference when storage is unavailable.
 }
 
-$('search').addEventListener('input', renderCatalog);
 $('search-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (catalog.hidden) location.hash = '';
-  else $('catalog-heading').focus();
+  const query=$('search').value.trim();
+  const target='#search'+(query?'/'+encodeURIComponent(query):'');
+  if(location.hash===target) globalSearch.querySelector('#global-query')?.focus();
+  else location.hash=target;
 });
 document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault();
