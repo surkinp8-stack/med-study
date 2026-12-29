@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css?v=f2a48ff9324c">
   <link rel="stylesheet" href="theory.css?v=5b8c4d7cca30">
   <link rel="stylesheet" href="flashcards.css?v=2">
+  <link rel="stylesheet" href="dashboard.css?v=bd48b950919f">
   <script defer src="subjects.js?v=0.2"></script>
   <script defer src="excitable-tissues.js?v=3"></script>
   <script defer src="muscle-physiology.js?v=1"></script>
@@ -77,8 +78,9 @@
   <script defer src="flashcard-data.js?v=f9f5fa221386"></script>
   <script defer src="flashcard-schedule.js?v=1"></script>
   <script defer src="study-progress.js?v=1"></script>
-  <script defer src="flashcards.js?v=2"></script>
-  <script defer src="app.js?v=fdcc3c72cbec"></script>
+  <script defer src="flashcards.js?v=e98578ba2378"></script>
+  <script defer src="dashboard.js?v=d2096e16923f"></script>
+  <script defer src="app.js?v=6ae22717fa0b"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -90,6 +92,7 @@
         <a href="#cards" data-nav="cards">Карточки</a>
         <a href="#tests" data-nav="tests">Тесты</a>
         <a href="#simulations" data-nav="simulation">Симуляции</a>
+        <a href="#dashboard" data-nav="dashboard">Прогресс</a>
       </nav>
       <form class="site-search" id="search-form" role="search">
         <label class="search">
@@ -125,6 +128,7 @@
           <a href="#cards"><span>Карточки</span><span aria-hidden="true">→</span></a>
           <a href="#tests"><span>Тесты по темам</span><span aria-hidden="true">→</span></a>
           <a href="#simulations"><span>Симуляции</span><span aria-hidden="true">→</span></a>
+          <a href="#dashboard"><span>Мой прогресс</span><span aria-hidden="true">→</span></a>
         </section>
       </div>
     </section>
@@ -138,6 +142,7 @@
       <div id="subject"></div>
       <div id="topics"></div>
     </section>
+    <section id="dashboard" hidden></section>
     <section id="flashcards" hidden></section>
     <section id="tests" hidden></section>
     <section id="theory" hidden></section>
@@ -151,6 +156,7 @@
     <a href="#cards" data-nav="cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/></svg>Карточки</a>
     <a href="#tests" data-nav="tests"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 12 2 2 5-5"/></svg>Тесты</a>
     <a href="#simulations" data-nav="simulation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 9a8 8 0 0 0-13.2-3L4 8m.5 7a8 8 0 0 0 13.2 3l2.3-2M4 4v4h4m12 12v-4h-4"/></svg>Симуляции</a>
+    <a href="#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 17v-6m6 6V5m6 12v-9"/></svg>Прогресс</a>
   </nav>
 </body>
 </html>

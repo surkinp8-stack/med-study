@@ -6,6 +6,7 @@ const tests = $('tests');
 const theory = $('theory');
 const simulation = $('simulation');
 const flashcards = $('flashcards');
+const dashboard = $('dashboard');
 const intro = document.querySelector('.intro');
 const title = 'MedLab — учебная лаборатория';
 const plural = new Intl.PluralRules('ru');
@@ -183,6 +184,7 @@ const simulationCatalog = {
 function route(event) {
   const [first, second, third, fourth, ...extra] = location.hash.slice(1).split('/');
   const showFlashcards = first === 'cards' && fourth === undefined;
+  const showDashboard = location.hash === '#dashboard';
   const questionId = [first, third, fourth].join('/');
   const theoryAlias = second === 'theory' && fourth && !extra.length && Object.hasOwn(flashcardTheory, questionId)
     ? flashcardTheory[questionId] : location.hash;
@@ -204,8 +206,8 @@ function route(event) {
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
   const showCatalog = !subjectId;
   const showDetail = subject && !sectionId;
-  const showError = !(showCatalog || showDetail || showFlashcards || showTheory || showSimulation || showTests || topic);
-  const activeSection = showFlashcards ? 'cards' : showTests || topic ? 'tests' : showSimulation ? 'simulation' : 'theory';
+  const showError = !(showCatalog || showDetail || showFlashcards || showDashboard || showTheory || showSimulation || showTests || topic);
+  const activeSection = showDashboard ? 'dashboard' : showFlashcards ? 'cards' : showTests || topic ? 'tests' : showSimulation ? 'simulation' : 'theory';
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (!showError && link.dataset.nav === activeSection) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -225,8 +227,13 @@ function route(event) {
   simulation.hidden = !showSimulation;
   theory.hidden = !showTheory;
 
+  dashboard.hidden = !showDashboard;
   flashcards.hidden = !showFlashcards;
-  if (showFlashcards) {
+  if (showDashboard) {
+    document.title = 'Мой прогресс — MedLab';
+    renderDashboard();
+    dashboard.querySelector('h1').focus({preventScroll: true});
+  } else if (showFlashcards) {
     document.title = 'Карточки — MedLab';
     stopFlashcards = mountFlashcards(flashcards, second, third);
   } else if (showTheory) {
@@ -269,10 +276,12 @@ theory.addEventListener('click', event => {
   const controls = button.closest('[data-study-question]');
   const url = controls.dataset.studyQuestion;
   setQuestionStudied(url, !questionStudied(url));
+  if (questionStudied(url)) dashboardRecordActivity('study', url);
   updateStudyControls(controls);
 });
 
 window.addEventListener('storage', event => {
+  if (!dashboard.hidden && (isStudyStorageKey(event.key) || event.key === flashcardKey || event.key?.startsWith(dashboardPrefix))) renderDashboard();
   if (!theory.hidden && isStudyStorageKey(event.key)) {
     theory.querySelectorAll('[data-study-question]').forEach(updateStudyControls);
   }
@@ -349,12 +358,14 @@ function renderResult() {
   const {subject, topic, answers} = attempt;
   const total = topic.questions.length;
   const score = topic.questions.filter((question, index) => question.correct === answers[index]).length;
+  dashboardSaveTest(attempt, score, total);
   practice.innerHTML = `
     ${practiceHeader(subject, topic)}
     <div class="practice-card result-card">
       <h2 tabindex="-1">Результат</h2>
       <p class="score">${score} <span>из ${total}</span></p>
       <p>Правильные ответы · ${Math.round(score / total * 100)}%</p>
+      <a class="source" href="#dashboard">Мой прогресс →</a>
       <div class="practice-actions">
         <button id="restart" class="primary-button" type="button">Пройти ещё раз</button>
         <a class="secondary-button" href="#${subject.id}/tests">К другим тестам</a>

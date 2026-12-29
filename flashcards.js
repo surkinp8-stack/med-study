@@ -20,12 +20,14 @@ function saveFlashcardRating(card, expectedReviews, rating) {
     if (!flashcardStorageUnavailable) {
       try {
         localStorage.setItem(flashcardKey, JSON.stringify(updated));
+        if (typeof dashboardRecordActivity === 'function') dashboardRecordActivity('card');
         return true;
       } catch {
         flashcardStorageUnavailable = true;
       }
     }
     temporaryFlashcardProgress = updated;
+    if (typeof dashboardRecordActivity === 'function') dashboardRecordActivity('card');
     return true;
   }
   // Serialize re-read/write across tabs when the browser supports Web Locks.
