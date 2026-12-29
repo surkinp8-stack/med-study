@@ -16309,6 +16309,143 @@ const flashcardImports = [
         ]
       }
     ]
+  },
+  {
+    "subject": "dentistry",
+    "topic": "exam-restorative-materials",
+    "title": "Пломбировочные материалы и адгезивные системы",
+    "questions": [
+      {
+        "id": "dentistry/exam-restorative-materials/dentistry-66",
+        "route": "#dentistry/theory/exam-restorative-materials/dentistry-66",
+        "studyKey": "medlab.study.v1/dentistry/exam-restorative-materials/dentistry-66",
+        "cards": [
+          {
+            "slug": "photo-composite-composition",
+            "front": "Каков состав фотополимерного композита?",
+            "back": "Диметакрилатная матрица (Bis-GMA, UDMA, Bis-EMA, TEGDMA и др.), стеклянный или оксидный наполнитель, силан, фотоинициаторы, пигменты, стабилизаторы и ингибиторы."
+          },
+          {
+            "slug": "photo-polymerization",
+            "front": "Как происходит фотополимеризация композита?",
+            "back": "Свет нужного спектра возбуждает фотоинициатор (например, камфорохинон с соинициатором); образующиеся радикалы инициируют сшивание метакрилатных цепей."
+          },
+          {
+            "slug": "photo-cure-limits",
+            "front": "Почему глубина отверждения фотокомпозита ограничена?",
+            "back": "Свет поглощается и рассеивается материалом; влияют оттенок, прозрачность, наполнитель, спектр лампы, расстояние и угол световода. Толщину и время выбирают по IFU."
+          },
+          {
+            "slug": "photo-cure-effects",
+            "front": "Какие эффекты сопровождают полимеризацию композитов?",
+            "back": "Полимеризационная усадка при росте конверсии и кислородное ингибирование поверхностной реакции."
+          }
+        ]
+      },
+      {
+        "id": "dentistry/exam-restorative-materials/dentistry-67",
+        "route": "#dentistry/theory/exam-restorative-materials/dentistry-67",
+        "studyKey": "medlab.study.v1/dentistry/exam-restorative-materials/dentistry-67",
+        "cards": [
+          {
+            "slug": "hybrid-composite",
+            "front": "Что означает термин «гибридный композит»?",
+            "back": "Композит с наполнителем разных размеров, обычно стеклянными частицами и мелким кремнезёмом, связанными с полимерной матрицей силаном."
+          },
+          {
+            "slug": "hybrid-properties",
+            "front": "Каковы свойства гибридных композитов?",
+            "back": "Баланс прочности, износостойкости, моделируемости и полируемости. Высокая наполненность уменьшает долю усаживающейся смолы; результат зависит от всей формулы."
+          },
+          {
+            "slug": "hybrid-examples",
+            "front": "Какие примеры гибридных композитов и показания?",
+            "back": "Filtek Z100 — классический гибрид, Charisma Classic — микрогибрид. Применение в передних и боковых реставрациях зависит от конкретного продукта."
+          }
+        ]
+      },
+      {
+        "id": "dentistry/exam-restorative-materials/dentistry-68",
+        "route": "#dentistry/theory/exam-restorative-materials/dentistry-68",
+        "studyKey": "medlab.study.v1/dentistry/exam-restorative-materials/dentistry-68",
+        "cards": [
+          {
+            "slug": "microhybrid-composition",
+            "front": "Каков состав микрогибридного фотокомпозита?",
+            "back": "Диметакрилатная матрица, силанизированные относительно мелкие стеклянные частицы микро- или субмикронного диапазона, ещё более мелкий кремнезём и фотоинициатор."
+          },
+          {
+            "slug": "microhybrid-properties",
+            "front": "Каковы свойства и назначение микрогибридов?",
+            "back": "Баланс моделируемости, прочности, эстетики и полируемости; многие подходят для передних и боковых зубов по инструкции конкретного материала."
+          },
+          {
+            "slug": "microhybrid-examples",
+            "front": "Какие примеры микрогибридных композитов?",
+            "back": "Charisma Classic и традиционный Filtek Z250. Filtek Z250 XT — отличающаяся наногибридная формула."
+          }
+        ]
+      },
+      {
+        "id": "dentistry/exam-restorative-materials/dentistry-69",
+        "route": "#dentistry/theory/exam-restorative-materials/dentistry-69",
+        "studyKey": "medlab.study.v1/dentistry/exam-restorative-materials/dentistry-69",
+        "cards": [
+          {
+            "slug": "nanohybrid-composition",
+            "front": "Как устроены наногибридные композиты?",
+            "back": "Диметакрилатная матрица с наночастицами и более крупными фракциями наполнителя (кремнезём, стекло, оксидные частицы или агрегаты)."
+          },
+          {
+            "slug": "nanohybrid-vs-nanofilled",
+            "front": "Чем наногибрид отличается от нанонаполненного композита?",
+            "back": "Наногибрид сочетает нано- и более крупные фракции; нанонаполненные формулы могут сочетать первичные наночастицы и кластеры. Коммерческие границы не всегда едины."
+          },
+          {
+            "slug": "nanohybrid-properties",
+            "front": "Каковы свойства наногибридов?",
+            "back": "Мелкие частицы способствуют гладкости, более крупные — наполненности и моделируемости; прочность, усадка и блеск зависят от всей формулы."
+          },
+          {
+            "slug": "nanohybrid-examples",
+            "front": "Какие примеры наногибридных и нанонаполненных композитов?",
+            "back": "Filtek Z250 XT и Tetric EvoCeram — наногибриды; Filtek Supreme Ultra — нанонаполненный композит с нанокластерами."
+          }
+        ]
+      },
+      {
+        "id": "dentistry/exam-restorative-materials/dentistry-70",
+        "route": "#dentistry/theory/exam-restorative-materials/dentistry-70",
+        "studyKey": "medlab.study.v1/dentistry/exam-restorative-materials/dentistry-70",
+        "cards": [
+          {
+            "slug": "flowable-composition",
+            "front": "За счёт чего текучие композиты имеют низкую вязкость?",
+            "back": "За счёт состава матрицы, доли и формы наполнителя, реологических добавок. Некоторые современные текучие формулы высоконаполнены."
+          },
+          {
+            "slug": "flowable-properties",
+            "front": "Каковы преимущества и недостатки текучих композитов?",
+            "back": "Удобное внесение и адаптация в узких зонах; у отдельных составов меньшая жёсткость и износостойкость, повышенная усадка, стекание. Низкая вязкость не гарантирует низкий усадочный стресс."
+          },
+          {
+            "slug": "flowable-indications",
+            "front": "Каковы показания текучих композитов?",
+            "back": "По инструкции: небольшие дефекты, локальный ремонт, герметизация и тонкий адаптационный слой; учитывают нагрузку и необходимость перекрытия."
+          },
+          {
+            "slug": "flowable-bulkfill",
+            "front": "Чем различаются обычные текучие композиты и текучие bulk-fill?",
+            "back": "Показания и допустимую толщину порции определяют по инструкции конкретного материала. Ряд текучих bulk-fill требует перекрытия моделируемым композитом в нагруженной зоне."
+          },
+          {
+            "slug": "flowable-examples",
+            "front": "Какие примеры текучих композитов?",
+            "back": "Charisma Flow и Filtek Supreme Ultra Flowable; свойства и показания определяет точная версия продукта."
+          }
+        ]
+      }
+    ]
   }
 ];
 // END FLASHCARD IMPORTS
