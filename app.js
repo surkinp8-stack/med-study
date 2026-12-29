@@ -143,6 +143,43 @@ function renderTests(subject) {
   `;
 }
 
+function mountFlow(container) {
+  const frame = document.createElement('iframe');
+  frame.title = 'Радиус и кровоток — закон Пуазейля';
+  frame.style.cssText = 'display:block;width:100%;height:850px;border:0';
+  frame.src = 'flow.html?v=7d4bf08f00c4';
+  container.append(frame);
+  return () => frame.remove();
+}
+
+simulations.physiology = {
+  id: 'flow-simulation',
+  title: 'Радиус и кровоток',
+  description: 'Меняй радиус сосуда и наблюдай за кровотоком и сопротивлением.',
+  caption: 'Закон Пуазейля',
+  mount(container) {
+    container.innerHTML = `
+      <a class="back" href="#simulations">Все симуляции</a>
+      <h1 tabindex="-1">Радиус и кровоток</h1>
+      <div data-flow></div>
+      <a class="back" href="#physiology/theory/cardiovascular/hemodynamics">К вопросу по гемодинамике</a>`;
+    return mountFlow(container.querySelector('[data-flow]'));
+  }
+};
+
+const simulationCatalog = {
+  title: 'Симуляции',
+  mount(container) {
+    container.innerHTML = `<h1 tabindex="-1">Симуляции</h1>
+      <div class="grid">${Object.entries(simulations).map(([id, item]) => `
+        <a class="subject-card simulation-card" href="#${id}/${item.id}">
+          <span class="material-type">${subjects.find(subject => subject.id === id).name}</span>
+          <h3>${item.title}</h3><p>${item.description}</p>
+          <span class="card-bottom">${item.caption}</span>
+        </a>`).join('')}</div>`;
+  }
+};
+
 function route(event) {
   const [first, second, third, fourth, ...extra] = location.hash.slice(1).split('/');
   const showFlashcards = first === 'cards' && fourth === undefined;
@@ -151,8 +188,8 @@ function route(event) {
     ? flashcardTheory[questionId] : location.hash;
   const [subjectId, sectionId, testId, ...rest] = theoryAlias.slice(1).split('/');
   const subject = subjects.find(item => item.id === subjectId);
-  const module = simulations[subject?.id];
-  const showSimulation = Boolean(module && sectionId === module.id && !testId);
+  const module = location.hash === '#simulations' ? simulationCatalog : simulations[subject?.id];
+  const showSimulation = module === simulationCatalog || Boolean(module && sectionId === module.id && !testId);
   const showTests = location.hash === '#tests' || Boolean(subject && sectionId === 'tests' && !testId);
   const theoryLesson = sectionId === 'theory' && rest.length <= 1
     ? theoryLessons[subject?.id]?.find(item => item.id === testId)
@@ -195,6 +232,8 @@ function route(event) {
   } else if (showTheory) {
     document.title = `${question?.title ?? lesson.title} — MedLab`;
     renderTheory(subject, lesson, question);
+    const flow = theory.querySelector('[data-flow]');
+    if (flow) stopSimulation = mountFlow(flow);
     theory.querySelectorAll('[data-study-question]').forEach(updateStudyControls);
     const heading = question ? $(`theory-section-${question.id}`) : theory.querySelector('h1');
     heading.focus({preventScroll: true});
