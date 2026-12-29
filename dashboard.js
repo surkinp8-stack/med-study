@@ -168,7 +168,7 @@ function renderDashboard() {
       <section class="dash-panel"><div class="dash-section-title"><div><p class="eyebrow">САМОПРОВЕРКА</p><h2>Последние тесты</h2></div><a href="#tests" class="dash-text-link">Все темы →</a></div>
         ${stats.attempts.length ? stats.attempts.slice(0,6).map(row=>dashboardTestRow(row)).join('') : '<div class="dash-empty"><span aria-hidden="true">◎</span><strong>Твоя история начнётся здесь</strong><p>Пройди любой тест до конца, и результат появится в кабинете.</p><a class="dash-text-link" href="#tests">Открыть тесты →</a></div>'}
       </section>
-      <section class="dash-panel"><div class="dash-section-title"><div><p class="eyebrow">ФОКУС</p><h2>Стоит повторить</h2></div></div>
+      <section class="dash-panel"><div class="dash-section-title"><div><p class="eyebrow">ФОКУС</p><h2>Стоит повторить</h2></div><a class="dash-text-link" href="#mistakes">Ошибки (${mistakeCounts().open}) →</a></div>
         ${stats.weak.length ? '<p class="dash-note">Последняя попытка: меньше 70% правильных ответов.</p>'+stats.weak.map(row=>dashboardTestRow(row,true)).join('') : '<div class="dash-empty"><span aria-hidden="true">✦</span><strong>Пока нет слабых тем</strong><p>После тестирования здесь появятся темы, где результаты ниже 70%.</p></div>'}
       </section>
     </div>

@@ -10,6 +10,7 @@ const dashboard = $('dashboard');
 const practical = $('practical');
 const smartStudy = $('smart-study');
 const knowledge = $('knowledge');
+const mistakes = $('mistakes');
 const intro = document.querySelector('.intro');
 const title = 'MedLab — учебная лаборатория';
 const plural = new Intl.PluralRules('ru');
@@ -120,7 +121,7 @@ function renderSubject(subject) {
 
 function renderTests(subject) {
   if (!subject) {
-    tests.innerHTML = `<h1 tabindex="-1">Тесты</h1><div class="subject-list">${subjects.filter(item => quizzes[item.id]?.length).map(item => `
+    tests.innerHTML = `<h1 tabindex="-1">Тесты</h1><a class="secondary-button" href="#mistakes">Работа над ошибками (${mistakeCounts().open}) →</a><div class="subject-list">${subjects.filter(item => quizzes[item.id]?.length).map(item => `
       <a class="subject-row" href="#${item.id}/tests">${symbol(item)}
         <span class="subject-label"><strong>${item.name}</strong>
           <span>${countLabel(quizzes[item.id].length, {one: 'тест', few: 'теста', many: 'тестов'})}</span>
@@ -139,6 +140,7 @@ function renderTests(subject) {
   tests.innerHTML = `
     <a class="back" href="#${subject.id}">← ${subject.name}</a>
     <h1 tabindex="-1">Тесты</h1>
+    <a class="secondary-button" href="#mistakes">Работа над ошибками →</a>
     ${topics?.length ? `
       <div class="topics">
         ${themed.length ? `<h2>По экзаменационным темам</h2><div class="grid">${cards(themed)}</div>` : ''}
@@ -189,6 +191,8 @@ function route(event) {
   const [first, second, third, fourth, ...extra] = location.hash.slice(1).split('/');
   const showFlashcards = first === 'cards' && fourth === undefined;
   const showDashboard = location.hash === '#dashboard';
+  const showMistakes = first === 'mistakes' && !second;
+  const showMistakeReview = first === 'mistakes' && second === 'review' && !fourth && (!third || subjects.some(s=>s.id===third && quizzes[s.id]?.length));
   const showKnowledge = first === 'knowledge' && !fourth && (!second || (Object.hasOwn(examQuizTopics,second) && examQuizTopics[second].some(t=>t.id===third)));
   const showSmartStudy = first === 'study' && !third && (!second || Object.hasOwn(smartDurations,Number(second)));
   const practicalMode = third || 'skills';
@@ -215,8 +219,8 @@ function route(event) {
   const topic = rest.length ? undefined : quizzes[subject?.id]?.find(item => item.id === topicId);
   const showCatalog = !subjectId;
   const showDetail = subject && !sectionId;
-  const showError = !(showCatalog || showDetail || showFlashcards || showDashboard || showKnowledge || showSmartStudy || showPractical || showTheory || showSimulation || showTests || topic);
-  const activeSection = showDashboard || showSmartStudy || showKnowledge ? 'dashboard' : showFlashcards ? 'cards' : showTests || topic ? 'tests' : showSimulation ? 'simulation' : 'theory';
+  const showError = !(showCatalog || showDetail || showFlashcards || showDashboard || showMistakes || showMistakeReview || showKnowledge || showSmartStudy || showPractical || showTheory || showSimulation || showTests || topic);
+  const activeSection = showDashboard || showSmartStudy || showKnowledge ? 'dashboard' : showFlashcards ? 'cards' : showTests || topic || showMistakes || showMistakeReview ? 'tests' : showSimulation ? 'simulation' : 'theory';
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (!showError && link.dataset.nav === activeSection) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -231,7 +235,7 @@ function route(event) {
   intro.hidden = !showCatalog || Boolean($('search').value.trim());
   detail.hidden = !showDetail;
   $('route-error').hidden = !showError;
-  practice.hidden = !topic;
+  practice.hidden = !(topic || showMistakeReview);
   tests.hidden = !showTests;
   simulation.hidden = !showSimulation;
   theory.hidden = !showTheory;
@@ -240,11 +244,26 @@ function route(event) {
   practical.hidden = !showPractical;
   smartStudy.hidden = !showSmartStudy;
   knowledge.hidden = !showKnowledge;
+  mistakes.hidden = !showMistakes;
   flashcards.hidden = !showFlashcards;
   if (showDashboard) {
     document.title = 'Мой прогресс — MedLab';
     renderDashboard();
     dashboard.querySelector('h1').focus({preventScroll: true});
+  } else if (showMistakes) {
+    document.title = 'Работа над ошибками — MedLab';
+    renderMistakes(mistakes);
+    mistakes.querySelector('h1').focus({preventScroll:true});
+  } else if (showMistakeReview) {
+    document.title = 'Повторение ошибок — MedLab';
+    const reviewQuestions = mistakeReviewQuestions(third || '');
+    if (!reviewQuestions.length) {
+      practice.innerHTML='<a class="back" href="#mistakes">← Работа над ошибками</a><h1 tabindex="-1">Нет открытых ошибок</h1><p>Здесь появятся вопросы с неверными ответами после прохождения тестов.</p><a class="primary-button" href="#tests">К тестам</a>';
+      practice.querySelector('h1').focus({preventScroll:true});
+    } else {
+      attempt={subject:subjects.find(s=>s.id===third)||subjects[0],topic:{id:'mistakes',title:'Повторение ошибок',questions:reviewQuestions},answers:[],index:0,errorReview:true};
+      renderQuestion();
+    }
   } else if (showKnowledge) {
     document.title = 'Карта знаний — MedLab';
     renderKnowledge(knowledge,second,third);
@@ -308,12 +327,14 @@ window.addEventListener('storage', event => {
   if (!dashboard.hidden && (isStudyStorageKey(event.key) || event.key === flashcardKey || event.key?.startsWith(dashboardPrefix))) renderDashboard();
   if (!smartStudy.hidden && (isStudyStorageKey(event.key)||event.key===flashcardKey||event.key?.startsWith(dashboardPrefix))) renderSmartStudy(smartStudy,smartMinutes(location.hash.split('/')[1]));
   if (!knowledge.hidden && (isStudyStorageKey(event.key)||event.key===flashcardKey||event.key?.startsWith(dashboardPrefix))) { const [,subject,topic]=location.hash.slice(1).split('/'); renderKnowledge(knowledge,subject,topic); }
+  if (!mistakes.hidden && (event.key===null||event.key?.startsWith(dashboardPrefix+mistakePrefix))) renderMistakes(mistakes);
   if (!theory.hidden && isStudyStorageKey(event.key)) {
     theory.querySelectorAll('[data-study-question]').forEach(updateStudyControls);
   }
 });
 
 function practiceHeader(subject, topic) {
+  if (attempt?.errorReview) return '<a class="back" href="#mistakes">← Работа над ошибками</a><h1>Повторение ошибок</h1>';
   const exam = subject.id === 'physiology';
   const lesson = topic.theoryId ? {id: topic.theoryId} : theoryLessons[subject.id]?.find(item => exam ? item.legacyIds.includes(topic.id) : item.id === topic.id);
   return `
@@ -362,6 +383,7 @@ function renderQuestion() {
     const choice = Number(event.target.value);
     if (!Number.isInteger(choice) || choice < 0 || choice >= question.options.length) return;
     answers[index] = choice;
+    mistakeRecordAnswer(attempt.errorReview ? question.mistakeSubject : subject.id,question,choice);
     renderQuestion();
     $('quiz-feedback')?.focus({preventScroll: true});
     $('quiz-feedback')?.scrollIntoView({block: 'nearest'});
@@ -384,7 +406,7 @@ function renderResult() {
   const {subject, topic, answers} = attempt;
   const total = topic.questions.length;
   const score = topic.questions.filter((question, index) => question.correct === answers[index]).length;
-  dashboardSaveTest(attempt, score, total);
+  if (!attempt.errorReview) dashboardSaveTest(attempt, score, total);
   practice.innerHTML = `
     ${practiceHeader(subject, topic)}
     <div class="practice-card result-card">
@@ -392,9 +414,10 @@ function renderResult() {
       <p class="score">${score} <span>из ${total}</span></p>
       <p>Правильные ответы · ${Math.round(score / total * 100)}%</p>
       <a class="source" href="#dashboard">Мой прогресс →</a>
+      <a class="source" href="#mistakes">Работа над ошибками →</a>
       <div class="practice-actions">
-        <button id="restart" class="primary-button" type="button">Пройти ещё раз</button>
-        <a class="secondary-button" href="#${subject.id}/tests">К другим тестам</a>
+        <button id="restart" class="primary-button" type="button">${attempt.errorReview ? 'К оставшимся ошибкам' : 'Пройти ещё раз'}</button>
+        <a class="secondary-button" href="${attempt.errorReview ? '#mistakes' : `#${subject.id}/tests`}">${attempt.errorReview?'Тетрадь ошибок':'К другим тестам'}</a>
       </div>
     </div>
     <div class="review">
@@ -412,9 +435,10 @@ function renderResult() {
             ${question.sourceRoute ? `<a class="source" href="${question.sourceRoute}">Повторить этот вопрос →</a>` : ''}
           </li>`;
       }).join('')}</ol>
-      <a class="source" href="${topic.source}">Учебный источник · ${topic.sourceLabel ?? 'OpenStax'} ↗</a>
+      ${attempt.errorReview?'':`<a class="source" href="${topic.source}">Учебный источник · ${topic.sourceLabel ?? 'OpenStax'} ↗</a>`}
     </div>`;
   $('restart').addEventListener('click', () => {
+    if (attempt.errorReview) {location.hash='#mistakes';return;}
     attempt = {subject, topic, answers: [], index: 0};
     renderQuestion();
   });
