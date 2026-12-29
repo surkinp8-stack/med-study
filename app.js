@@ -126,7 +126,7 @@ function mountFlow(container) {
   const frame = document.createElement('iframe');
   frame.title = 'Радиус и кровоток — закон Пуазейля';
   frame.style.cssText = 'display:block;width:100%;height:850px;border:0';
-  frame.src = 'flow.html?v=7d4bf08f00c4';
+  frame.src = 'flow.html?v=0c151483aee5';
   container.append(frame);
   return () => frame.remove();
 }
